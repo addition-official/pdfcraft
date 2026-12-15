@@ -664,6 +664,70 @@ mod tests {
         assert!(main.contains(r#"const APP_ID: &str = "ai.storyteller.pdfcraft""#), "APP_ID drifted from the bundle id");
     }
 
+    // KDE Plasma draws hicolor icons with Qt, which ignores clipPath, mask and filter and stops
+    // reading a path's data after 65,536 numbers. The full master tripped both, so Plasma showed
+    // a square silhouette without the line work. Any SVG put back in the theme must avoid both.
+    #[test]
+    fn the_linux_icon_theme_draws_the_same_in_qt() {
+        const QT_PATH_NUMBERS: usize = 65_536;
+        let mut dirs = vec![root().join("assets/app-icon/hicolor")];
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(&dir).expect("committed folder") {
+                let path = entry.expect("folder entry").path();
+                if path.is_dir() {
+                    dirs.push(path);
+                    continue;
+                }
+                if path.extension().is_none_or(|e| e != "svg") {
+                    continue;
+                }
+                let svg = std::fs::read_to_string(&path).expect("committed SVG");
+                for unsupported in ["clip-path", "<clipPath", "<mask", "<filter"] {
+                    assert!(!svg.contains(unsupported), "{}: Qt ignores {unsupported}", path.display());
+                }
+                for data in svg.split(" d=\"").skip(1).map(|d| d.split('"').next().unwrap_or("")) {
+                    let numbers = path_numbers(data);
+                    assert!(
+                        numbers <= QT_PATH_NUMBERS,
+                        "{}: Qt stops a path after {QT_PATH_NUMBERS} numbers, this one has {numbers}",
+                        path.display()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn path_numbers_counts_packed_svg_numbers() {
+        assert_eq!(path_numbers("M1 2C3.5-4 .5.5 6e2 7"), 8);
+    }
+
+    // Numbers in SVG path data, where `-`, a second `.` or a letter can start the next one.
+    fn path_numbers(data: &str) -> usize {
+        let (mut count, mut in_number, mut dot, mut exponent) = (0, false, false, false);
+        for c in data.chars() {
+            let starts = match c {
+                '0'..='9' => !in_number,
+                '.' => !in_number || dot || exponent,
+                '-' | '+' => !(in_number && exponent),
+                'e' | 'E' if in_number => {
+                    exponent = true;
+                    continue;
+                }
+                _ => {
+                    in_number = false;
+                    continue;
+                }
+            };
+            if starts {
+                count += 1;
+                (in_number, dot, exponent) = (true, false, false);
+            }
+            dot |= c == '.';
+        }
+        count
+    }
+
     // Committed file with `<!-- -->` comments stripped, so a commented-out claim cannot pass.
     fn read(rel: &str) -> String {
         let text = std::fs::read_to_string(root().join(rel)).expect("committed file");

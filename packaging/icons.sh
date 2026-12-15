@@ -40,8 +40,9 @@ for s in 16 24 32 48 64 128 256 512; do
   mkdir -p "$DIR/hicolor/${s}x${s}/apps"
   render "$SVG" "$s" "$DIR/hicolor/${s}x${s}/apps/$ID.png"
 done
-mkdir -p "$DIR/hicolor/scalable/apps"
-cp "$SVG" "$DIR/hicolor/scalable/apps/$ID.svg"
+# No hicolor/scalable copy of the master: Qt, which draws icons on KDE Plasma, ignores clipPath
+# and stops reading a path after 65,536 numbers, so it drew the master as a square silhouette with
+# no line work. The PNGs above cover 16-512 px (`the_linux_icon_theme_draws_the_same_in_qt`).
 
 # Windows .ico: PNG-compressed entries, 16-256 px. The document icon has its own resource
 # in pdfcraft.exe; the app icon remains the first/default icon.
