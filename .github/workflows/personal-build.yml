@@ -1,0 +1,67 @@
+name: Personal build
+
+# A Linux build of a `personal/*` branch of this fork: the PdfCraft release it starts from plus
+# the patches on it, as an AppImage and a tarball (Actions › this run › Artifacts). It lives only
+# on `personal/*` branches; nothing here is meant for storytold/pdfcraft.
+#
+# About › version reads "<version> (personal)", and the file names carry `-personal`
+# (PDFCRAFT_BUILD_LABEL, packaging/linux/package.sh).
+
+on:
+  push:
+    branches: ["personal/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    # As the release builds: an old glibc, so the build runs on newer distros.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    steps:
+      - name: Make room on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      # The interface fonts the release embeds, at the release's commit (release.yml `craft-fonts-ref`).
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev \
+            libgl1-mesa-dev libgtk-3-dev desktop-file-utils zsync file
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc --version
+
+      - name: Build and package
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          PDFCRAFT_BUILD_LABEL: personal
+        run: packaging/linux/package.sh --formats "appimage tar"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfcraft-personal-linux-x86_64
+          path: |
+            dist/release/*.AppImage
+            dist/release/*.tar.gz
+          retention-days: 30
+          if-no-files-found: error
