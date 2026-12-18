@@ -367,6 +367,10 @@ pub(crate) struct DockSpecs {
     tools_title: String,
     /// Whether the Tools panel shows its footer bar.
     tools_footer: bool,
+    /// The narrowest the Tools panel goes: every row of the full All tools list shows whole, with its pin
+    /// ([`all_tools_width`](super::tools::all_tools_width)), in the interface's language and fonts. Measured each pass
+    /// the specs refresh; none before the first.
+    tools_least: f32,
     /// The toolbar's title.
     toolbar_title: String,
     /// The number of cells of the toolbar's rail.
@@ -398,6 +402,7 @@ impl DockSpecs {
             replies: replies.map(|replies| crate::i18n::trn(crate::i18n::current(), replies as u64, "{n} reply", "{n} replies")),
             tools_title: tools_title.to_owned(),
             tools_footer: !calc_order && super::tools::has_footer(app),
+            tools_least: 0.0,
             toolbar_title: tl!("Toolbar").to_string(),
             toolbar_cells: crate::hotbar::rail_cells(app),
             toolbar_body_height: None,
@@ -419,7 +424,9 @@ impl PanelSpecs<PanelId> for DockSpecs {
             }
             PanelId::Document => PanelSpec::new(self.document_title.clone()).canvas(),
             PanelId::Tools => {
-                let spec = PanelSpec::new(self.tools_title.clone()).command(command);
+                let spec = PanelSpec::new(self.tools_title.clone())
+                    .limits(SizeLimits::at_least(egui::vec2(self.tools_least, 0.0)))
+                    .command(command);
                 if self.tools_footer { spec.footer() } else { spec }
             }
             side => {
@@ -447,6 +454,7 @@ impl PanelSpecs<PanelId> for DockSpecs {
 /// Reads the specs' inputs from the app, moving the specs' revision only when one changed.
 fn refresh_specs(app: &mut PdfCraftApp, ui: &Ui) {
     let mut specs = DockSpecs::of(app);
+    specs.tools_least = super::tools::all_tools_width(ui, true);
     let layout = app.dock.layout();
     if let Some(PanelPlace::Node(path)) = layout.place(&PanelId::Toolbar)
         && let Some((_, parent)) = path.split_last()
