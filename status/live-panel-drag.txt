@@ -1,9 +1,9 @@
 STATUS: WORKING
-HEAD: craft-libs claude/live-panel-drag e6574f4a4
+HEAD: craft-libs claude/live-panel-drag eb4683de4
 QUESTION: none
-NOTE: Branch and pin port pushed. Real-window check under Xvfb found a dock drawn on its own layer showed no preview; fixed with a test, PdfCraft test build rebuilding now. Next: X11 and Wayland screenshots, tarball, PR text.
+NOTE: Test build pushed (sha256 838937214409e8487bc8582880b37a446dc801f092d4e39a3e22dad6da243564); X11 and Wayland screenshots in status/live-panel-drag/. Finishing: long chaos run and a final full ui-patterns run at HEAD.
 PASS cargo fmt --check (ui-contract, ui-panels, ui-patterns)
 PASS cargo clippy --all-targets -D warnings (ui-contract, ui-panels, ui-patterns)
 PASS cargo test -p craft-ui-panels (629, incl. model chaos test)
-PASS cargo test -p craft-ui-patterns (1217 before the last fix: 1198 existing + 19 live)
-PASS cargo test -p craft-ui-contract it, same as unchanged main (1609 pass; body::nesting::sixteen_nested_containers_show_on_a_440_kib_stack_on_linux overflows its stack on main too)
+PASS cargo test -p craft-ui-contract it, same as unchanged main (1609 pass; one stack test overflows on main too)
+PASS real window X11 and Wayland, packaged binary
