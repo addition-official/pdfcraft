@@ -1,12 +1,12 @@
-STATUS: WORKING
+STATUS: DONE
 HEAD: craft-libs claude/live-panel-drag f63ac51c6
 QUESTION: none
-NOTE: v2 in progress. Preview overlap fixed (host side) and checked frame by frame on X11/Wayland, light/dark; held previews settle (1 pass, no repaint); title-drag lift offset fixed (new commit). Rebuilding the test build with that fix, then final screenshots and checks.
-NOTE: Pre-existing, not from this change (same rate with the option off): about 1 Escape in 5 does not cancel a dock drag in long seeded runs (first: seed 50051, two-column shape); worth its own issue. No files of #9729 or #7251 touched.
-PASS cargo fmt --check (ui-contract, ui-panels, ui-patterns)
-PASS cargo clippy -p craft-ui-contract -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings
+NOTE: v2: preview frames equal the release frame (X11/Wayland, light/dark; only pointer/tooltip differ); held preview = 1 pass, no repaint (new test); title drag lifts with the title under the pointer (new commit + test). Test build v2 on claude/test-build-live-panel-drag (3c96235d6), sha256 042c6269a900cc6835f3dbf88bd322888e7f6b5075f83e2f901aefa8867cf30d.
+NOTE: Not in the PR: the PdfCraft tool-strip fix (host reads DockAreaOutput::previewed; local test-build change, PR text says hosts should) and #9729 (ported into the test branch only: group.rs conflicts resolved there, its test file not carried). egui's request_discard warning never shows mid-drag; PdfCraft shows it after any layout change, drag or not (opening Comments, theme switch). The preview-change frame takes a 2nd pass. Esc bug: status/live-panel-drag-esc-bug.md.
+PASS cargo fmt --check
+PASS cargo clippy -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings (at f63ac51c6; ui-contract unchanged since v1, clean then)
 PASS cargo test -p craft-ui-panels (629: 628 existing unchanged + model chaos test, 10,000 seeded runs)
-PASS cargo test -p craft-ui-patterns (1220: 1198 existing unchanged + 22 new incl. 6 chaos runs)
-PASS cargo test -p craft-ui-contract it: same as unchanged main (1609 pass; body::nesting::sixteen_nested_containers_show_on_a_440_kib_stack_on_linux overflows its stack on main too)
-PASS long chaos run, CRAFT_LIVE_CHAOS_DRAGS=400 (2,400 drags through the area)
-PASS real window X11 (Xvfb) and Wayland (weston nested), packaged binary: lift, close up, preview beside Comments, exact release, back to the left, Esc restores (layout unchanged)
+PASS cargo test -p craft-ui-patterns (1221: 1198 existing unchanged + 23 new incl. 6 chaos runs)
+PASS cargo test -p craft-ui-contract it: same as unchanged main (1609 pass; body::nesting::sixteen_nested_containers_show_on_a_440_kib_stack_on_linux overflows its stack on main too) - run at v1, no ui-contract change since
+PASS long chaos run, CRAFT_LIVE_CHAOS_DRAGS=400 (2,400 drags through the area) - run at v1
+PASS real window v2, X11 (Xvfb) and Wayland (weston nested), light and dark, packaged binary: lift by title, preview beside Comments (no overlap), exact release, back to the left, Esc restores; screenshots in status/live-panel-drag/
