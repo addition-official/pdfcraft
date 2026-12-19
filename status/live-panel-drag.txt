@@ -1,7 +1,7 @@
 STATUS: WORKING
-HEAD: craft-libs claude/live-panel-drag b2de74359
+HEAD: craft-libs claude/live-panel-drag f63ac51c6
 QUESTION: none
-NOTE: v2 in progress (manager review: preview overlap, discards, title drag in test build, Esc bug write-up).
+NOTE: v2 in progress. Preview overlap fixed (host side) and checked frame by frame on X11/Wayland, light/dark; held previews settle (1 pass, no repaint); title-drag lift offset fixed (new commit). Rebuilding the test build with that fix, then final screenshots and checks.
 NOTE: Pre-existing, not from this change (same rate with the option off): about 1 Escape in 5 does not cancel a dock drag in long seeded runs (first: seed 50051, two-column shape); worth its own issue. No files of #9729 or #7251 touched.
 PASS cargo fmt --check (ui-contract, ui-panels, ui-patterns)
 PASS cargo clippy -p craft-ui-contract -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings
