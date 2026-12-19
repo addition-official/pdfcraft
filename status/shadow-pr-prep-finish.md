@@ -1,0 +1,13 @@
+# Finishing addition-official/craft-libs claude/frame-corners-pr once winit#74 and egui#129 merge
+
+1. Note the merged revisions (full 40-char SHAs): W = the commit on storytold/winit `craft/0.30.13` that contains #74, E = the commit on storytold/egui `next` that contains #129. E must also contain whatever egui craft-libs main pins by then (check `git merge-base --is-ancestor <main's egui rev> E`).
+2. `git fetch origin claude/frame-corners-pr && git checkout claude/frame-corners-pr`, then drop the TEMP commit (the last one): `git reset --hard HEAD~1`.
+3. If craft-libs main moved: `git fetch --depth=50 <storytold remote> main && git rebase --onto <storytold>/main f8b8b071d` (only the 3 shadow commits replay; f8b8b07 is today's base).
+4. Bump the pins the way craft-libs does it, in one commit (e.g. "winit, egui: the merged storytold/winit#74 and storytold/egui#129"):
+   - root `Cargo.toml` `[patch.crates-io]`: the ten egui entries (`ecolor`, `emath`, `epaint`, `epaint_default_fonts`, `egui`, `egui-winit`, `egui-wgpu`, `egui_glow`, `egui_kittest`, `eframe`) to `git = "https://github.com/storytold/egui.git", rev = "E"`, and `winit` to `git = "https://github.com/storytold/winit.git", rev = "W"`.
+   - `crates/craft/src/egui_fork.rs`: `REV = "E"`, `WINIT_REV = "W"` (GIT/WINIT_GIT stay storytold).
+   - `cargo update -p winit -p egui -p eframe -p ecolor -p emath -p epaint -p epaint_default_fonts -p egui-winit -p egui-wgpu -p egui_glow -p egui_kittest`; check `git diff Cargo.lock` touches only those sources (plus `glow` in eframe's dependencies, which #129 adds).
+   - Unless the pins move in their own craft-libs PR first, mention the move in the CHANGELOG entry's last bullet (it already says the pins move to revisions with #74 and #129).
+5. Re-run: `cargo fmt --check`; `cargo clippy -D warnings` on craft-window (`--features shadow --all-targets`), craft-ui-shell (`--features frame-shadow`), craft-ui-contract, craft-ui (`--features frame-shadow`), craft (`--features ui-frame-shadow,window-shadow`); `cargo test` for craft-window (`--features shadow`), craft-ui-shell (`--features frame-shadow`), craft-ui-contract, `craft egui_fork`; `cargo build -p craft-window --features shadow --example frame_shadow`. Compare failures with main by test name (today `body::nesting::sixteen_nested_containers_show_on_a_440_kib_stack_on_linux` overflows on main too).
+6. Push (force-with-lease on this own branch only), update status/shadow-pr-prep-pr.md: drop the "TEMP commit" section and the "Depends on" line (or say "Follows"), then the PR can be opened from addition-official:claude/frame-corners-pr to storytold/craft-libs main.
+7. Afterwards, addition-official/egui `claude/window-corner-radius-on-next` (test-only merge branch) can be deleted.
