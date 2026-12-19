@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: pdfcraft claude/sharp-ui-text 0ee88f27e
 QUESTION: none
-NOTE: Binning off at every scale and Gamma(0.75) for light text, set from the app's raw-input hook; craft-libs at the pinned rev syncs the curve to the app's mode. theme.rs is not in the module tree on main, so the dead theme::apply was removed and the setting lives in fonts.rs.
+NOTE: v2 in progress: egui autohinter option on addition-official/egui claude/ui-text-autohint, PdfCraft test branch, v2 test build. v1 results below stay valid.
 NOTE: PR text: status/sharp-ui-text-pr.md ("Part of #730": #730 also covers page text). Crops: status/sharp-ui-text/ (4x nearest). Not run: real KDE/GNOME, Windows, macOS.
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
