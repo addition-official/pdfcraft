@@ -13,6 +13,8 @@ impl PdfCraftApp {
         // the bar is drawn. Note it here, ahead of both, so the bar can close in the same press (#9254).
         let escape = raw.events.iter().any(|e| matches!(e, egui::Event::Key { key: egui::Key::Escape, pressed: true, .. }));
         crate::canvas::note_escape(ctx, escape);
+        // How interface text is rasterized, in place before the first frame reaches egui's fonts.
+        crate::fonts::apply_text_rendering(ctx);
         // The toolkit gives the undecorated window its caption back whenever it changes the window's flags (maximize,
         // restore, ...): take it off again before the frame is laid out.
         #[cfg(target_os = "windows")]

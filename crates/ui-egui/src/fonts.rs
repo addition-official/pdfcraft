@@ -36,6 +36,28 @@ fn primary_tweak(platform: FontPolicyPlatform, name: &str) -> FontTweak {
     tweak
 }
 
+/// The coverage curve of interface text in the light theme: a mild gamma that darkens the
+/// antialiased edges of dark text, which egui's linear light curve leaves thin and grey next to the
+/// system's text (#76). The dark theme keeps egui's own curve.
+const LIGHT_TEXT_CURVE: egui::epaint::FontColorTransferFunction = egui::epaint::FontColorTransferFunction::Gamma(0.75);
+
+/// Sets how egui rasterizes interface text, on both of `ctx`'s egui theme styles (#76): every glyph
+/// sits on whole pixels instead of quarter-pixel offsets, which smear a one-pixel upright stroke over
+/// two grey columns and draw the same letter differently along a line; and light-theme text takes
+/// [`LIGHT_TEXT_CURVE`]. The framework gives whichever mode the app resolves its own style's curve
+/// before each frame (`set_text_color_transfer`), so the curve follows the app's mode, not the
+/// desktop's. Page text is drawn by the page renderer and is not affected.
+///
+/// Called before every frame; it writes only while a style still bins glyphs (a new context, or a
+/// style replaced since), so the curve the framework last wrote for the current mode is left alone.
+pub(crate) fn apply_text_rendering(ctx: &egui::Context) {
+    if [egui::Theme::Light, egui::Theme::Dark].into_iter().all(|theme| !ctx.style_of(theme).visuals.text_options.subpixel_binning) {
+        return;
+    }
+    ctx.all_styles_mut(|s| s.visuals.text_options.subpixel_binning = false);
+    ctx.style_mut_of(egui::Theme::Light, |s| s.visuals.text_options.color_transfer_function = LIGHT_TEXT_CURVE);
+}
+
 /// `data` with its glyphs placed on the row's baseline (#1676). epaint otherwise centres a
 /// fallback face's line box on the primary's, so a face with different metrics sits higher or
 /// lower than the Latin beside it. `FallbackAlign::Baseline` positions every face's glyphs from

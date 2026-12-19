@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use egui::epaint::text::{FallbackAlign, FontTweak, HintingTarget, SmoothHinting};
-use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Rect, Response, Stroke, Vec2, Visuals};
+use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Rect, Response, Vec2};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum ThemeKind {
@@ -432,101 +432,6 @@ pub fn medium(size: f32) -> FontId {
 }
 pub fn semibold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("semibold".into()))
-}
-
-/// Install the palette, widget styling, text sizes and right-to-left flag for the chosen theme.
-pub fn apply(ctx: &egui::Context, kind: ThemeKind) {
-    // Keep the native window inherited. A concrete egui theme pins macOS's
-    // NSWindow appearance and prevents winit from delivering ThemeChanged.
-    // Our saved choice owns the palette; both egui branches receive it below.
-    ctx.set_theme(egui::ThemePreference::System);
-    let rtl = crate::i18n::current().rtl();
-    let t = Tokens::for_kind(kind);
-    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("pdfcraft-theme"), t));
-    let mut v = if t.dark() { Visuals::dark() } else { Visuals::light() };
-    v.panel_fill = t.panel;
-    v.window_fill = t.card;
-    v.window_stroke = Stroke::new(1.0, t.border);
-    v.extreme_bg_color = t.field;
-    v.faint_bg_color = t.hover;
-    v.selection.bg_fill = t.accent_soft;
-    v.selection.stroke = Stroke::new(1.0, t.accent);
-    v.hyperlink_color = t.accent_text;
-    v.override_text_color = Some(t.text);
-    v.window_corner_radius = CornerRadius::same(10);
-    v.menu_corner_radius = CornerRadius::same(8);
-    v.window_shadow = egui::Shadow { offset: [0, 8], blur: 28, spread: 0, color: Color32::from_black_alpha(if t.dark() { 110 } else { 38 }) };
-    v.popup_shadow = egui::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(if t.dark() { 90 } else { 30 }) };
-    for w in [&mut v.widgets.noninteractive, &mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open] {
-        w.corner_radius = CornerRadius::same(t.radius);
-        w.fg_stroke.color = t.text;
-    }
-    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, t.divider);
-    v.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
-    v.widgets.inactive.bg_fill = t.field;
-    v.widgets.inactive.bg_stroke = Stroke::NONE;
-    v.widgets.hovered.weak_bg_fill = t.hover;
-    v.widgets.hovered.bg_fill = t.hover;
-    v.widgets.hovered.bg_stroke = Stroke::NONE;
-    v.widgets.active.weak_bg_fill = t.pressed;
-    v.widgets.active.bg_fill = t.pressed;
-    // Stock buttons (menus, dialogs) use the same pointing hand as the custom chrome.
-    v.interact_cursor = Some(egui::CursorIcon::PointingHand);
-    v.widgets.open.weak_bg_fill = t.hover;
-    // Crisper text at 100–150 % scaling (#76): glyphs sit on whole pixels instead of being
-    // rendered at quarter-pixel offsets, which egui notes blurs them. In the light theme, a mild
-    // gamma darkens the antialiased edges of dark text (egui's default is linear, which reads thin
-    // and grey next to the system's text); the dark theme keeps egui's own curve. At 200 % both
-    // make little difference.
-    v.text_options.subpixel_binning = false;
-    if !t.dark() {
-        v.text_options.color_transfer_function = egui::epaint::FontColorTransferFunction::Gamma(0.75);
-    }
-    ctx.set_visuals(v);
-    ctx.global_style_mut(|s| {
-        // RTL languages mirror stock chrome (menus, combo boxes, scroll bars, headers).
-        // Labels still get their paragraph direction explicitly from `bidi::ui_direction`.
-        s.right_to_left = rtl;
-        s.spacing.item_spacing = egui::vec2(8.0, 6.0);
-        s.spacing.button_padding = egui::vec2(10.0, 5.0);
-        s.spacing.menu_margin = egui::Margin::same(6);
-        s.spacing.scroll.bar_width = 8.0;
-        s.spacing.scroll.floating = true;
-        s.spacing.scroll.floating_width = 3.0;
-        s.spacing.scroll.foreground_color = true;
-        s.text_styles.insert(egui::TextStyle::Body, regular(13.0));
-        s.text_styles.insert(egui::TextStyle::Button, regular(13.0));
-        s.text_styles.insert(egui::TextStyle::Small, regular(11.0));
-        s.text_styles.insert(egui::TextStyle::Heading, semibold(17.0));
-        s.interaction.tooltip_delay = 0.35;
-    });
-    let style = ctx.global_style();
-    ctx.set_style_of(egui::Theme::Light, style.clone());
-    ctx.set_style_of(egui::Theme::Dark, style);
-    ctx.data_mut(|d| d.insert_temp(direction_key(), rtl));
-}
-
-/// Return the stable egui id holding the current right-to-left style flag.
-fn direction_key() -> egui::Id {
-    egui::Id::unique("pdfcraft-style-right-to-left")
-}
-
-/// Keep stock egui chrome's direction in step with the drawing language, after a language
-/// change as well as at startup. Setting a flag on both concrete themes is cheap; this avoids
-/// rebuilding the whole visuals and font state every frame.
-pub fn sync_direction(ctx: &egui::Context) {
-    let rtl = crate::i18n::current().rtl();
-    let changed = ctx.data_mut(|d| {
-        if d.get_temp::<bool>(direction_key()) == Some(rtl) {
-            false
-        } else {
-            d.insert_temp(direction_key(), rtl);
-            true
-        }
-    });
-    if changed {
-        ctx.all_styles_mut(|s| s.right_to_left = rtl);
-    }
 }
 
 /// WCAG 2 contrast ratio between two opaque colours.

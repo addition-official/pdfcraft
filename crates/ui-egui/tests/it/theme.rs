@@ -267,3 +267,101 @@ fn preferences_theme_cards_and_use_system_setting_stay_in_sync() {
     assert_theme(&mut h, &c, "Dark", "Dark");
     assert_eq!(mode_shown(&h), "Dark");
 }
+
+/// The opacity `curve` gives an antialiased edge pixel the glyph covers by half.
+fn edge_alpha(curve: egui::epaint::FontColorTransferFunction) -> u8 {
+    curve.to_atlas_color(egui::Color32::from_white_alpha(128)).a()
+}
+
+/// The text options egui's fonts rasterize with after a few frames of an app whose saved mode is
+/// `saved`, on a desktop in the other mode.
+fn text_options_of(saved: &'static str, system: egui::Theme) -> (Harness<'static, PdfCraftApp>, egui::epaint::text::TextOptions) {
+    let (h, _c) = harness_with(Some(saved), Some(system), true);
+    let options = h.ctx.fonts(|f| *f.options());
+    (h, options)
+}
+
+/// Interface text sits on whole pixels at 100 % in both modes, and its edges follow the app's own
+/// mode, not the desktop's (#76): dark text on the light theme is a little heavier than egui's
+/// linear light curve and never as smeared as its dark one; light text on the dark theme keeps at
+/// least the weight of egui's dark curve.
+#[test]
+fn interface_text_sits_on_whole_pixels_with_the_curve_of_the_app_mode() {
+    use egui::epaint::FontColorTransferFunction as Curve;
+    let (_h, light) = text_options_of(r#"{"theme":"light"}"#, egui::Theme::Dark);
+    assert!(!light.subpixel_binning, "light theme: glyphs land on whole pixels");
+    let edge = edge_alpha(light.color_transfer_function);
+    assert!(
+        edge > edge_alpha(Curve::LIGHT_MODE_DEFAULT),
+        "light theme: dark text edges heavier than linear, got {:?}",
+        light.color_transfer_function
+    );
+    assert!(edge < edge_alpha(Curve::DARK_MODE_DEFAULT), "light theme: not the dark theme's heavy curve, got {:?}", light.color_transfer_function);
+
+    let (_h, dark) = text_options_of(r#"{"theme":"dark"}"#, egui::Theme::Light);
+    assert!(!dark.subpixel_binning, "dark theme: glyphs land on whole pixels");
+    assert!(
+        edge_alpha(dark.color_transfer_function) >= edge_alpha(Curve::DARK_MODE_DEFAULT),
+        "dark theme: light text keeps the dark curve's weight, got {:?}",
+        dark.color_transfer_function
+    );
+}
+
+/// The share of thin ink runs across each pixel row (upright strokes cut across, at most 3 pixels
+/// wide) whose darkest pixel is nearly solid, for `text` laid out with `options` at 100 %.
+fn solid_stem_share(definitions: &egui::FontDefinitions, options: egui::epaint::text::TextOptions, text: &str) -> f32 {
+    let mut fonts = egui::epaint::text::Fonts::new(options, definitions.clone());
+    let galley = fonts.with_pixels_per_point(1.0).layout_no_wrap(text.to_owned(), egui::FontId::proportional(13.0), egui::Color32::WHITE);
+    let atlas = fonts.image();
+    let (width, height) = (galley.size().x.ceil() as usize + 4, galley.size().y.ceil() as usize + 4);
+    let mut coverage = vec![0u8; width * height];
+    for row in &galley.rows {
+        for quad in row.visuals.mesh.vertices.chunks_exact(4) {
+            // At 100 % a glyph's quad covers its atlas texels one to one.
+            let (pos, uv) = (quad[0].pos + row.pos.to_vec2(), quad[0].uv);
+            let (w, h) = ((quad[3].uv.x - uv.x) as usize, (quad[3].uv.y - uv.y) as usize);
+            for y in 0..h {
+                for x in 0..w {
+                    let (tx, ty) = (uv.x as usize + x, uv.y as usize + y);
+                    let (px, py) = (pos.x.round() as usize + x, pos.y.round() as usize + y);
+                    if px < width && py < height {
+                        let cell = &mut coverage[py * width + px];
+                        *cell = (*cell).max(atlas.pixels[ty * atlas.size[0] + tx].a());
+                    }
+                }
+            }
+        }
+    }
+    let (mut stems, mut solid) = (0, 0);
+    for line in coverage.chunks_exact(width) {
+        let mut run: Vec<u8> = Vec::new();
+        for &alpha in line.iter().chain(std::iter::once(&0)) {
+            if alpha > 25 {
+                run.push(alpha);
+            } else if !run.is_empty() {
+                if run.len() <= 3 {
+                    stems += 1;
+                    solid += usize::from(run.iter().any(|&a| a >= 230));
+                }
+                run.clear();
+            }
+        }
+    }
+    assert!(stems > 0, "the sample draws upright strokes");
+    solid as f32 / stems as f32
+}
+
+/// With the app's text options, upright strokes of 13-point interface text are more often a solid
+/// pixel column than with egui's quarter-pixel glyph positions, which smear a stroke over two
+/// grey columns (#76).
+#[test]
+fn interface_text_stems_are_more_solid_than_with_quarter_pixel_glyphs() {
+    for (saved, system) in [(r#"{"theme":"light"}"#, egui::Theme::Dark), (r#"{"theme":"dark"}"#, egui::Theme::Light)] {
+        let (h, options) = text_options_of(saved, system);
+        let definitions = h.ctx.fonts(|f| f.definitions().clone());
+        let text = "Organize pages · Edit text · Fill in illustrated titles";
+        let app = solid_stem_share(&definitions, options, text);
+        let binned = solid_stem_share(&definitions, egui::epaint::text::TextOptions { subpixel_binning: true, ..options }, text);
+        assert!(app > binned, "{saved}: {app} solid with the app's options, {binned} with quarter-pixel glyphs");
+    }
+}
