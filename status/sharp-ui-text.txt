@@ -1,4 +1,4 @@
 STATUS: WORKING
 HEAD: pdfcraft claude/sharp-ui-text fc26db689
 QUESTION: none
-NOTE: Branch created from newest upstream main; reading the theme/RootEnv path.
+NOTE: Fix written (crates/ui-egui fonts.rs + app/frame.rs); theme.rs is not in the module tree on main at all, so the setting moves to fonts.rs. Now running the new tests on main (expected to fail), then on the branch.
