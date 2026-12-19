@@ -2,7 +2,7 @@
 
 Kept by Claude for the user's PdfCraft work, so any new chat can pick up where the last left off. This branch
 (`claude/notes` on addition-official/pdfcraft) is notes only: never part of a PR. Update it whenever something
-changes. Last updated: 2026-12-19 (handoff to the local manager).
+changes. Last updated: 2026-12-19 (local manager: first three steps done).
 
 Also read: the shadow handoff note,
 https://github.com/addition-official/craft-libs/blob/claude/shadow-handoff/SHADOW-HANDOFF.md (window shadow and
@@ -27,11 +27,19 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 - "What to test" means checks with an expected result ("do X: you should see Y"), not bare steps.
 - Background commands notify on finish: never add a command that just waits for another.
 
+## The manager
+
+A local Claude Code session in the desktop app on the user's PC (`~/pdfcraft-manager`), with Claude in Chrome for
+GitHub writes (the PC has no `gh` and no token; reads use public `curl`/`git`). Cloud sessions do the coding.
+
 ## Next steps for the manager (2026-12-19)
 
-1. Post the CodeRabbit reply on storytold/pdfcraft#10515 (text in the bookmark row below).
-2. Check storytold/craft-libs main for new conflicts with `claude/dock-drag-closes`, then open the PR from `pr-dock-drag-closes-link.txt` (user approved).
-3. Take over the daily PR check (9:42 AM Central), delete the old "Daily check of open PRs" scheduled task.
+Done on 2026-12-19: CodeRabbit reply posted on storytold/pdfcraft#10515 (as a PR comment: CodeRabbit's note was
+in its review summary, not a code thread); storytold/craft-libs#9981 opened from `claude/dock-drag-closes`
+(merged cleanly with main 6cb4977d7; session link dropped from the body); daily check moved to a new cloud routine.
+
+1. Set up a cloud environment for PdfCraft with a setup script (user asked to do this later).
+2. Watch #9981 and #10515 for reviews.
 
 ## Open work (as of 2026-12-19)
 
@@ -39,9 +47,9 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 |---|---|---|
 | Titled dock header drags the group from its empty space | storytold/craft-libs#9729 (addition-official/craft-libs `claude/titled-header-drag`) | a human reviewer |
 | A squeezed titled header drops the host's items before they cover Close | addition-official/craft-libs `claude/header-expand-gives-way` (commit "a narrow titled header drops the host's items...", the earlier port commit of #4528 is NOT needed) | storytold/craft-libs#4528 (mocenigo's) merging; then rebase on main, drop the port commit, open PR |
-| Bookmark goes to the page the page counter shows (also ignores a selection left on another page) | storytold/pdfcraft#10515 from addition-official/pdfcraft `claude/bookmark-current-page` (now 720cb0ef5: added CodeRabbit's on-screen check) | TODO: post this reply under CodeRabbit's inline comment on navigation.rs (~line 91) at https://github.com/storytold/pdfcraft/pull/10515/files (may be under "Show outdated"): "Good catch: the comment said the page box's page stands in only while it's on screen, but the check only looked at the window's top. Fixed in 720cb0e: it now also requires the page's top to be above the window's bottom, so a current page entirely below the window falls back to the page at the window's top edge. Bookmark tests (26) and clippy pass." + the Claude Code footer. Then wait for review |
+| Bookmark goes to the page the page counter shows (also ignores a selection left on another page) | storytold/pdfcraft#10515 from addition-official/pdfcraft `claude/bookmark-current-page` (now 720cb0ef5: added CodeRabbit's on-screen check) | reply to CodeRabbit posted 2026-12-19; 2 workflows wait for a maintainer's approval; a human reviewer |
 | Tools panel least width = the All tools list's own width (names and pin never cut) | addition-official/pdfcraft `claude/tools-min-width` | user testing v3 |
-| Tools panel snap to close (fade + "Let go to close the panel" 49pt past least width, release/click closes, back out 8pt cancels, cancelled press clears) | addition-official/craft-libs `claude/dock-drag-closes` (fc0604f1e, rebased on upstream main 5229d7074 on 2026-12-19; 392 docking tests, clippy, fmt pass). PR text: `pr-dock-drag-closes.md`; prefilled link: `pr-dock-drag-closes-link.txt` | user approved test build v5. TODO: open the craft-libs PR (check conflicts first). Later: PdfCraft rev bump PR, then PdfCraft PR: Tools `.drag_closes(true)` + min width (claude/tools-min-width; its test must stop short of the snap distance or assert the close) |
+| Tools panel snap to close (fade + "Let go to close the panel" 49pt past least width, release/click closes, back out 8pt cancels, cancelled press clears) | addition-official/craft-libs `claude/dock-drag-closes` (fc0604f1e, rebased on upstream main 5229d7074 on 2026-12-19; 392 docking tests, clippy, fmt pass). PR text: `pr-dock-drag-closes.md`; prefilled link: `pr-dock-drag-closes-link.txt` | storytold/craft-libs#9981 opened 2026-12-19; a human reviewer. Later: PdfCraft rev bump PR, then PdfCraft PR: Tools `.drag_closes(true)` + min width (claude/tools-min-width; its test must stop short of the snap distance or assert the close) |
 | Window shadow + rounded corners, per window | see shadow handoff note; craft-libs `claude/frame-corners` (per-window done in d7ec90e: plugin per viewport, `attach_window_shadow`, example with a second window; checked under weston nested in Xvfb) | user testing the example on KDE; then rebase on main, squash, drop TEMP commits, open PR (after winit#74 and egui#129 merge, or ask) |
 | Comment drag leaves a duplicate | storytold/pdfcraft#9534 (unclaimed); storytold/pdfcraft#8182 fixes Fill & Sign only | the user's decision |
 | Chrome-style dragging of dock tabs | not started | after everything else; user asked in Discord #craft-apps |
@@ -64,6 +72,9 @@ Done or dropped: ghost X in Organize pages and the open-hand cursor (fixed upstr
 
 ## Daily check
 
-A scheduled task fires into the PdfCraft chat at 9:42 AM Central (`CRON_TZ=America/Chicago 42 9 * * *`): checks all
-open PRs (above, the shadow ones, #4528, #9776, anything new from addition-official) and reports only changes.
-Never pushes or posts.
+Cloud routine "PdfCraft daily PR check" (`trig_01Cv2MK5A38iaKzLyksdLBxy`), 9:42 AM Central
+(`CRON_TZ=America/Chicago 42 9 * * *`), runs even with the PC off. Each run is a new cloud session: it reads this
+file's Open work table, checks those PRs plus any other open addition-official PR through the public GitHub API, and
+reports only what changed in the last 24 hours. Never pushes or posts. The old "Daily check of open PRs"
+(`trig_014yBsBXLVFjUPhE6om1Evsk`, posted into the old chat) is turned off, not deleted. "Check PR 9776" belongs to the
+WordCraft chat; leave it.
