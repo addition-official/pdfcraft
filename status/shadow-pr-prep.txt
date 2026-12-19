@@ -1,4 +1,5 @@
 STATUS: WORKING
-HEAD: addition-official/craft-libs claude/frame-corners-pr (not yet created)
-QUESTION: none
-NOTE: Starting: rebuilding the frame shadow work on current craft-libs main.
+HEAD: addition-official/craft-libs claude/frame-corners-pr (local only, not pushed yet)
+QUESTION: egui c75beb3 is older than craft-libs main's egui pin (600b52a) and main does not build on it; OK to push a new branch on addition-official/egui that merges storytold/egui next into c75beb3 and pin to that?
+NOTE: Shadow work rebuilt on craft-libs main f8b8b07 as 3 commits + TEMP. With egui at c75beb3, craft-ui-contract fails (ViewportBuilder::with_owner, added to egui next after the egui#129 base). The merge is clean locally; checks are running against it meanwhile.
+FAIL cargo check -p craft-ui-contract (egui pinned to c75beb3): E0599 no method with_owner on ViewportBuilder
