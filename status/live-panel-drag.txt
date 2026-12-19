@@ -1,9 +1,12 @@
-STATUS: WORKING
-HEAD: craft-libs claude/live-panel-drag eb4683de4
+STATUS: DONE
+HEAD: craft-libs claude/live-panel-drag b2de74359
 QUESTION: none
-NOTE: Test build pushed (sha256 838937214409e8487bc8582880b37a446dc801f092d4e39a3e22dad6da243564); X11 and Wayland screenshots in status/live-panel-drag/. Finishing: long chaos run and a final full ui-patterns run at HEAD.
+NOTE: DockConfig::live_drag (off by default) works as specified; test build pdfcraft-live-panel-drag-v1.tar.xz on claude/test-build-live-panel-drag, sha256 838937214409e8487bc8582880b37a446dc801f092d4e39a3e22dad6da243564 (port: craft-libs claude/live-panel-drag-on-pdfcraft-pin). In that PdfCraft a panel drags by the thin column bar above its title (title-row drag is #9729), and PdfCraft's own tool strip follows the previewed columns while a preview shows.
+NOTE: Pre-existing, not from this change (same rate with the option off): about 1 Escape in 5 does not cancel a dock drag in long seeded runs (first: seed 50051, two-column shape); worth its own issue. No files of #9729 or #7251 touched.
 PASS cargo fmt --check (ui-contract, ui-panels, ui-patterns)
-PASS cargo clippy --all-targets -D warnings (ui-contract, ui-panels, ui-patterns)
-PASS cargo test -p craft-ui-panels (629, incl. model chaos test)
-PASS cargo test -p craft-ui-contract it, same as unchanged main (1609 pass; one stack test overflows on main too)
-PASS real window X11 and Wayland, packaged binary
+PASS cargo clippy -p craft-ui-contract -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings
+PASS cargo test -p craft-ui-panels (629: 628 existing unchanged + model chaos test, 10,000 seeded runs)
+PASS cargo test -p craft-ui-patterns (1220: 1198 existing unchanged + 22 new incl. 6 chaos runs)
+PASS cargo test -p craft-ui-contract it: same as unchanged main (1609 pass; body::nesting::sixteen_nested_containers_show_on_a_440_kib_stack_on_linux overflows its stack on main too)
+PASS long chaos run, CRAFT_LIVE_CHAOS_DRAGS=400 (2,400 drags through the area)
+PASS real window X11 (Xvfb) and Wayland (weston nested), packaged binary: lift, close up, preview beside Comments, exact release, back to the left, Esc restores (layout unchanged)
