@@ -1,4 +1,14 @@
-STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/tool-back-to-select c0f410a2a
+STATUS: DONE
+HEAD: addition-official/pdfcraft claude/tool-back-to-select b5fe0c338
 QUESTION: none
-NOTE: Code and tests pushed; rebuilding release for real-window checks and the test build. Line ends and polygon corners keep drawing (existing tested rule); outlines and resize handles grab.
+NOTE: Pin off: every drawing tool hands back to Select after one shape, selected and movable; pin on: outline/resize handles grab, inside boxes, line ends and pen strokes draw. Test build on claude/test-build-tool-back, sha256 8cdf4efa3e8b127e3e1f2590d2cc725551db9625b6fb7decbfd6890d50076558. Follow-up idea: quick-bar colour/fill for the selected comment under Select.
+PASS cargo fmt --check
+PASS cargo clippy -D warnings (pdfcraft-annot, pdfcraft-render, pdfcraft-engine, pdfcraft-ui-egui, all targets)
+PASS cargo test -p pdfcraft-annot
+PASS cargo test -p pdfcraft-render
+PASS cargo test -p pdfcraft-engine
+PASS cargo test -p pdfcraft-ui-egui (lib 667; it 1881, 9 ignored as before)
+PASS new hand-back and grab tests fail on main code and pass with the change
+PASS cargo xtask parity
+PASS real window: Xvfb X11 and weston-in-Xvfb Wayland, xdotool, screenshots in status/tool-back-to-select/
+PASS packaged binary from the tarball (hand-back, move, pinned line chain)
