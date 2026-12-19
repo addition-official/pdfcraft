@@ -41,6 +41,9 @@ pub struct Summary {
     /// (`/Vertices`), or a callout's arrow point and knee (`/CL` without its end, which follows
     /// the text box), in user space; empty for other comments.
     pub points: Vec<[f32; 2]>,
+    /// The strokes of an ink drawing or freehand highlight (`/InkList`), each its points in user space; empty for
+    /// other comments. A stroke's odd last number is dropped.
+    pub strokes: Vec<Vec<[f32; 2]>>,
     /// A callout's text box (`/Rect` inset by `/RD`), in user space; `None` for other comments.
     pub text_box: Option<[f32; 4]>,
     /// The comment's pop-up window (`/Popup`), when it has one.
@@ -211,6 +214,17 @@ pub fn summaries(doc: &Document) -> Vec<Summary> {
                     .unwrap_or_default(),
                 _ => Vec::new(),
             };
+            let ink = d.get(b"InkList").map(|o| doc.resolve(o)).filter(|_| subtype == "Ink");
+            let strokes: Vec<Vec<[f32; 2]>> = match ink.as_ref().and_then(|o| o.as_array()) {
+                Some(list) => list
+                    .iter()
+                    .filter_map(|s| {
+                        doc.resolve(s).as_array().map(|s| s.iter().map(|x| doc.resolve(x).as_f64().unwrap_or(0.0) as f32).collect::<Vec<_>>())
+                    })
+                    .map(|s| s.as_chunks::<2>().0.to_vec())
+                    .collect(),
+                _ => Vec::new(),
+            };
             let text_box = callout.map(|(_, t)| t.map(|v| v as f32));
             let irt = d.get(b"IRT").map(|o| o.as_ref().map_or_else(|| doc.resolve(o), |r| doc.get(final_ref(doc, r))));
             let in_reply_to = irt.and_then(|o| o.as_dict().cloned()).and_then(|p| text_value(doc, &p, b"NM"));
@@ -249,6 +263,7 @@ pub fn summaries(doc: &Document) -> Vec<Summary> {
                 fill_sign: is_fill_sign(doc, d),
                 no_rotate: drawn_upright(doc, d),
                 points,
+                strokes,
                 text_box,
                 popup: popup_info(doc, entry.as_ref().map(|r| final_ref(doc, r)), d),
             });

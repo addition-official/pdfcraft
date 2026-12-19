@@ -1,11 +1,12 @@
 use craft::behavior::kurbo::Point;
 use craft::behavior::{CancelReason, Cursor, CursorIcon, EditEvent, PointerButton, PressPhase};
 use craft::keymap::Mods;
+use craft::review::annotate::hit;
 use craft::review::ui::annotate::{
     AnnotateTool, AnnotateWords, DrawOptions, EmptyPress, EraseMode, FarNudge, HandlesWhileDrawing, InkStrokes, MarkupPress, OpenOn, SelectOptions,
     ToggleMods,
 };
-use craft::review::{Annotation as Marked, AnnotationEdit, AnnotationKind, AnnotationTool, ShiftLock};
+use craft::review::{Annotation as Marked, AnnotationEdit, AnnotationHit, AnnotationKind, AnnotationTool, ShiftLock};
 use craft::ui::canvas::{CanvasTool, ToolAccess, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
 use craft::ui::primitives::Draw;
 use egui::Pos2;
@@ -52,6 +53,8 @@ pub(crate) struct CommentsTool<'a> {
     hidden: bool,
     caret: Option<CaretSnap>,
     image_aspect: Option<(craft::review::AnnotationId, f64)>,
+    /// The cursor over the comment a press of the drawing tool would take hold of this pass (`grab_at`).
+    grab_cursor: Option<Cursor>,
 }
 
 impl<'a> CommentsTool<'a> {
@@ -80,6 +83,7 @@ impl<'a> CommentsTool<'a> {
             hidden: false,
             caret: None,
             image_aspect: None,
+            grab_cursor: None,
         }
     }
 
@@ -134,6 +138,40 @@ impl<'a> CommentsTool<'a> {
         self
     }
 
+    /// Whether a press at `pos` with a drawing tool ([`CommentTool::one_shape`]) takes hold of an existing comment, to
+    /// move or resize it as Select would, rather than drawing a new shape: a handle of the selected comment, or a
+    /// comment's body. A rectangle or oval is held by its outline only, so a smaller shape can still be drawn inside
+    /// one; a text markup is never held (a shape is drawn over highlighted text), nor a locked comment. The Draw tool
+    /// holds no stroke by its body: handwriting crosses its own strokes. Not while a polygon is being clicked out.
+    fn grab_at(&self, pos: Pos2, cx: &ToolContext<'_>) -> bool {
+        let QuickTool::Comment(tool) = self.quick else { return false };
+        if !tool.one_shape() || !self.allowed || self.hidden || self.paste.is_some() || !self.annotate.drawing().is_empty() {
+            return false;
+        }
+        let Some(space) = cx.space() else { return false };
+        let at = space.view.to_doc(pos);
+        let tolerance = space.view.doc_len(cx.slop);
+        let icon_side = space.view.doc_len(cx.icon_side());
+        let annotations = &self.annotate.annotations;
+        // The primary selection, the last selected, is the one whose handles show.
+        let primary = &self.annotate.selected[self.annotate.selected.len().saturating_sub(1)..];
+        let held = |id| annotations.iter().find(|a| a.id == id).filter(|a| !a.locked && !a.kind.is_markup());
+        match hit(annotations, primary, at, tolerance, icon_side) {
+            Some(AnnotationHit::Handle(id, _)) => held(id).is_some(),
+            Some(AnnotationHit::Body(id)) => tool != CommentTool::Ink && held(id).is_some_and(|a| on_outline(a, at, tolerance)),
+            None => false,
+        }
+    }
+
+    /// The annotation tool's press, cursor or other call `f` as the Select tool's: the drawing tool's gesture state
+    /// is untouched, so the drawing tool is back for the next press.
+    fn as_select<T>(&mut self, f: impl FnOnce(&mut AnnotateTool) -> T) -> T {
+        let drawing = std::mem::replace(&mut self.annotate.tool, AnnotationTool::Select);
+        let out = f(self.annotate);
+        self.annotate.tool = drawing;
+        out
+    }
+
     fn page_under(&self, at: Pos2) -> Option<usize> {
         self.map.page_at(Point::new(f64::from(at.x), f64::from(at.y)))
     }
@@ -163,6 +201,23 @@ impl<'a> CommentsTool<'a> {
         if let Some(placed) = self.placed.as_deref_mut() {
             *placed = Some(Edit::PasteComments { xfdf: paste.xfdf, page, offset: Some(offset) });
         }
+    }
+}
+
+/// Whether `at` is on the drawn part of `a` within `tolerance`, for a comment whose body `at` already hits: a
+/// rectangle's or oval's outline rather than its inside; any point of every other kind. A box too small to have an
+/// inside is all outline.
+fn on_outline(a: &Marked, at: Point, tolerance: f64) -> bool {
+    let reach = tolerance + a.stroke_width / 2.0;
+    let r = a.rect.abs();
+    let (rx, ry) = (r.width() / 2.0 - reach, r.height() / 2.0 - reach);
+    match a.kind {
+        AnnotationKind::Rectangle => !r.inset(-reach).contains(at) || rx <= 0.0 || ry <= 0.0,
+        AnnotationKind::Oval => {
+            let c = r.center();
+            rx <= 0.0 || ry <= 0.0 || ((at.x - c.x) / rx).powi(2) + ((at.y - c.y) / ry).powi(2) > 1.0
+        }
+        _ => true,
     }
 }
 
@@ -238,6 +293,11 @@ impl CanvasTool for CommentsTool<'_> {
         }
         *self.annotate = built;
         self.annotate.each_pass(cx);
+        // Over a comment a press would take hold of, Select's move or resize cursor shows.
+        self.grab_cursor = match cx.pointer.as_ref() {
+            Some(pointer) if cx.gesture_id().is_none() && self.grab_at(pointer.pos, cx) => Some(self.as_select(|tool| tool.cursor(cx))),
+            _ => None,
+        };
         if let Some(beneath) = self.beneath.as_mut() {
             beneath.each_pass(cx);
         }
@@ -274,7 +334,13 @@ impl CanvasTool for CommentsTool<'_> {
             self.annotate.page = page;
             self.annotate.annotations = if self.hidden { Vec::new() } else { self.annotations(page) };
         }
-        let action = self.annotate.press(pointer, cx);
+        // A drawing tool's press on a comment takes hold of it, as Select's does; the drag and release then move or
+        // resize it, whatever the tool (the annotation tool's gesture is the move).
+        let action = if pointer.button == PointerButton::Primary && self.grab_at(pointer.pos, cx) {
+            self.as_select(|tool| tool.press(pointer, cx))
+        } else {
+            self.annotate.press(pointer, cx)
+        };
         *self.pressed = action != ToolAction::Ignored;
         // A press on no comment passes through to the tool beneath (`EmptyPress::PassThrough`): it leaves the comments
         // selected only while Shift or Cmd adds to the selection. A press that began off the pages is no page's and
@@ -372,8 +438,15 @@ impl CanvasTool for CommentsTool<'_> {
         if self.paste.is_some() && cx.pointer.is_some_and(|p| self.page_under(p.pos).is_some()) {
             return Cursor::System(CursorIcon::Grabbing);
         }
+        if let Some(grab) = &self.grab_cursor {
+            return grab.clone();
+        }
         let own = self.annotate.cursor(cx);
         if self.annotating() {
+            // A comment taken hold of by a drawing tool shows the move it is making.
+            if matches!(self.annotate.in_flight(), Some(AnnotationEdit::Move { .. })) {
+                return Cursor::System(CursorIcon::Move);
+            }
             return own;
         }
         // Where no comment takes the press, it goes on to the tool beneath (`press`): its cursor shows there. A markup
@@ -480,6 +553,8 @@ pub(crate) fn take_edits(view: &mut CommentView, map: &PageMap<'_>, info: &DocIn
             && let Some(tool) = CommentTool::from_kind(a.kind)
         {
             view.settle(now, a.page, tool, &settled_points(a, map));
+            // One finished shape: the app hands back to Select unless the tool is pinned (`editing.rs`).
+            view.tool_done |= tool.one_shape();
         }
         edits.extend(bridge::edit(after, map, view, info, prefs));
     }

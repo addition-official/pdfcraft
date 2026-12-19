@@ -1703,9 +1703,13 @@ fn shift_holds_new_lines_and_sides_level_or_plumb() {
 
 #[test]
 fn a_shape_just_drawn_resizes_from_its_handles_without_the_select_tool() {
-    // #2338: the new shape showed its handles, but only the Select tool answered them.
+    // #2338: the new shape showed its handles, but only the Select tool answered them. The tool stays on after a
+    // shape while the quick bar's pin keeps it; unpinned, it hands back to Select (`shape_hand_back.rs`).
     let square = QuickTool::Comment(pdfcraft_ui_egui::comments::CommentTool::Rectangle);
-    let mut h = visible_page_harness(|app| app.set_option(&egui::Context::default(), "quick", "square").unwrap());
+    let mut h = visible_page_harness(|app| {
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "square").unwrap();
+    });
     drag_pt(&mut h, (40.0, 100.0), (140.0, 40.0));
     assert_eq!(h.state().views[0].session.comments.selection(), vec![(0, 0)], "the new rectangle is selected");
     let before = comments(&h)[0].rect;

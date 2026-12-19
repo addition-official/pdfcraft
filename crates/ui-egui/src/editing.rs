@@ -97,6 +97,20 @@ fn clear_shifted_page_comment_state(view: &mut crate::DocView, shifted_from: usi
 /// Keeps the pages (or comment) the user acted on selected, where they now are. `annots_before`
 /// is the page's annotations before a delete or a paste of comments (empty for other edits);
 /// `across_pages`, for markup on a text selection across pages, the page that selection ends on.
+/// After a note, text box or shape the tool made (`CommentView::tool_done`), back to Select unless `pinned` keeps
+/// the tool. A shape's hand-back is announced: the tool changes away from where the person is looking.
+fn hand_back(ctx: &egui::Context, view: &mut crate::DocView, tool: &mut crate::QuickTool, pinned: bool) {
+    if !std::mem::take(&mut view.session.comments.tool_done) || pinned || *tool == crate::QuickTool::Select {
+        return;
+    }
+    let shape = matches!(*tool, crate::QuickTool::Comment(t) if t.one_shape());
+    *tool = crate::QuickTool::Select;
+    if shape {
+        use craft::ui::runtime::access::{Politeness, announce};
+        announce(ctx, tl!("Back to the Select tool. The new comment is selected").to_owned(), Politeness::Polite);
+    }
+}
+
 fn select_after_edit(
     view: &mut crate::DocView,
     edit: &Edit,
@@ -344,14 +358,14 @@ impl PdfCraftApp {
                 if !matches!(edit, Edit::DeleteAnnotation { .. }) {
                     view.session.comments.popups_after_edit(&popups_before, &info.annotations);
                 }
+                // One note, text box or shape, then back to Select unless the tool is pinned: before the selection
+                // follows the edit, so a freehand stroke is selected as any other new comment is.
+                hand_back(ctx, view, &mut self.quick_tool, self.comment_prefs.pinned);
                 // Keep the pages the user acted on selected, where they now are.
                 select_after_edit(view, &edit, info, &annots_before, self.quick_tool, across_pages);
                 if let (Some((target, ambiguous_before)), Edit::EditPageImage { page, .. }) = (target_arrange_image, &edit) {
                     let page_images = doc.page_images(*page);
                     re_resolve_image_selection(view, *page, &target, ambiguous_before, &page_images);
-                }
-                if std::mem::take(&mut view.session.comments.tool_done) && !self.comment_prefs.pinned {
-                    self.quick_tool = crate::QuickTool::Select;
                 }
                 // A commit or a partial reset can change the value displayed by an untouched editor,
                 // including an editor in another pane or a field changed by a calculation.

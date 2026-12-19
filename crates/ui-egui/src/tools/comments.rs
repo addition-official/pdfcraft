@@ -277,6 +277,14 @@ impl CommentTool {
         matches!(self, Self::Ink | Self::FreehandHighlight | Self::Line | Self::Arrow | Self::Rectangle | Self::Oval | Self::Eraser)
     }
 
+    /// The drawing tools that hand back to Select once one shape is finished, unless the quick bar's pin keeps
+    /// them (`CommentPrefs::pinned`): a drag's shape on its release, a freehand stroke on its release, a clicked-out
+    /// shape when it is closed or ended. A press with one on an existing comment takes hold of it rather than drawing
+    /// (`CommentsTool::grab_at`).
+    pub fn one_shape(self) -> bool {
+        matches!(self, Self::Ink | Self::Line | Self::Arrow | Self::Rectangle | Self::Oval) || self.clicks_points()
+    }
+
     /// Tools that place points one click at a time (double-click or Enter finishes).
     pub fn clicks_points(self) -> bool {
         matches!(self, Self::Polygon | Self::PolyLine | Self::Cloud)
