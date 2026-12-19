@@ -1,0 +1,4 @@
+STATUS: WORKING
+HEAD: addition-official/craft-libs claude/frame-corners-pr (not yet created)
+QUESTION: none
+NOTE: Starting: rebuilding the frame shadow work on current craft-libs main.
