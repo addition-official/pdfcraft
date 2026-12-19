@@ -1,9 +1,8 @@
 STATUS: DONE
 HEAD: pdfcraft claude/comment-drag-one-copy 780be551b
 QUESTION: none
-NOTE: Reuses #8182's approach (a tile of the page rendered without the comment, laid over its old place), generalized to every movable comment and kept until the page is redrawn; it overlaps #8182 in signature_drag.rs (prepare_move, committed), so whichever lands second needs a small merge. Ink can't be grabbed to move on main either (resize covered instead).
-TEST BUILD: branch claude/test-build-comment-drag, pdfcraft-comment-drag-v1.tar.xz sha256 19667dc61ecedd7a79562805fc3bcb10e5aa0d50fcec8445e438ca338cce7d70
-SCREENSHOTS: status/comment-drag/ (before = upstream main, after = the packaged test build; mid-drag and 0.3 s after release; heavy page of 150,000 paths)
+NOTE: Reuses #8182's approach (a tile of the page rendered without the comment, laid over its old place), for every movable comment, kept until the page is redrawn; it overlaps #8182 in signature_drag.rs (prepare_move, committed), so whichever lands second needs a small merge.
+NOTE: Test build on claude/test-build-comment-drag, pdfcraft-comment-drag-v1.tar.xz sha256 19667dc61ecedd7a79562805fc3bcb10e5aa0d50fcec8445e438ca338cce7d70; screenshots in status/comment-drag/ (before = upstream main, after = the packaged build). PR text in comment-drag-pr.md.
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-render -p pdfcraft-engine -p pdfcraft-ui-egui -- -D warnings
 PASS cargo test -p pdfcraft-render

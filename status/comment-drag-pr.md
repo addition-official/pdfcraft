@@ -34,8 +34,8 @@ All four fail on `main` and pass with this change; no other test's result change
 **Verification.**
 
 - Ran, all passing: `cargo fmt --check`; `cargo clippy -p pdfcraft-render -p pdfcraft-engine -p pdfcraft-ui-egui -- -D warnings`; `cargo test -p pdfcraft-render` and `-p pdfcraft-engine` (all suites); `cargo test -p pdfcraft-ui-egui` (unit tests and every integration suite; the one failure of the first run, the turned-page test above, was then changed and passes); `cargo xtask parity`; `cargo xtask layers`.
-- In the app (debug build at opt-level 1, Linux, software rendering), on a one-page PDF of 150,000 vector paths that takes about 3.7 s to render at 150 dpi: dragged a filled rectangle and a text box, and resized the rectangle by a corner. On `main` each showed twice mid-drag and right after release; with this change once, where it goes. The covered spot matched the page drawn again afterwards to within 28 of 13,000 pixels, none differing by more than 6%.
-- Not run: `cargo xtask ci`, `cargo xtask wasm`, other crates' tests, macOS and Windows, a real GPU, HiDPI screens.
+- In the app (debug build at opt-level 1, virtual display, software rendering), on a one-page PDF of 150,000 vector paths that takes about 3.7 s to render at 150 dpi: dragged a filled rectangle and a text box, and resized the rectangle by a corner. On `main` each showed twice mid-drag and right after release; with this change once, where it goes. The covered spot matched the page drawn again afterwards to within 28 of 13,000 pixels, none differing by more than 6%.
+- Not run: `cargo xtask ci`, `cargo xtask wasm`, other crates' tests, other platforms, a real GPU, HiDPI screens.
 
 ## Accessibility
 
