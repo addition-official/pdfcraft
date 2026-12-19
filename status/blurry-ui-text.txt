@@ -1,4 +1,4 @@
 STATUS: WORKING
 HEAD: none
 QUESTION: none
-NOTE: Investigation started: tracing egui text pipeline, fonts and hinting.
+NOTE: Pipeline traced (egui fork Skrifa+vello_cpu, hinting on, sub-pixel binning on). Harness shows binning is the biggest factor; app screenshots under Xvfb/weston next.
