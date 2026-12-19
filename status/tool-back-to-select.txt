@@ -1,0 +1,4 @@
+STATUS: WORKING
+HEAD: addition-official/pdfcraft claude/tool-back-to-select fc26db689
+QUESTION: none
+NOTE: Started; searching for existing reports and fixes.
