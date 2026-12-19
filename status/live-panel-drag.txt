@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: craft-libs claude/live-panel-drag b2de74359
 QUESTION: none
-NOTE: DockConfig::live_drag (off by default) works as specified; test build pdfcraft-live-panel-drag-v1.tar.xz on claude/test-build-live-panel-drag, sha256 838937214409e8487bc8582880b37a446dc801f092d4e39a3e22dad6da243564 (port: craft-libs claude/live-panel-drag-on-pdfcraft-pin). In that PdfCraft a panel drags by the thin column bar above its title (title-row drag is #9729), and PdfCraft's own tool strip follows the previewed columns while a preview shows.
+NOTE: v2 in progress (manager review: preview overlap, discards, title drag in test build, Esc bug write-up).
 NOTE: Pre-existing, not from this change (same rate with the option off): about 1 Escape in 5 does not cancel a dock drag in long seeded runs (first: seed 50051, two-column shape); worth its own issue. No files of #9729 or #7251 touched.
 PASS cargo fmt --check (ui-contract, ui-panels, ui-patterns)
 PASS cargo clippy -p craft-ui-contract -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings
