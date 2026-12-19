@@ -6,7 +6,7 @@ use craft::review::ui::annotate::{
     AnnotateTool, AnnotateWords, DrawOptions, EmptyPress, EraseMode, FarNudge, HandlesWhileDrawing, InkStrokes, MarkupPress, OpenOn, SelectOptions,
     ToggleMods,
 };
-use craft::review::{Annotation as Marked, AnnotationEdit, AnnotationHit, AnnotationKind, AnnotationTool, ShiftLock};
+use craft::review::{Annotation as Marked, AnnotationEdit, AnnotationHandle, AnnotationHit, AnnotationKind, AnnotationTool, ShiftLock};
 use craft::ui::canvas::{CanvasTool, ToolAccess, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
 use craft::ui::primitives::Draw;
 use egui::Pos2;
@@ -139,8 +139,9 @@ impl<'a> CommentsTool<'a> {
     }
 
     /// Whether a press at `pos` with a drawing tool ([`CommentTool::one_shape`]) takes hold of an existing comment, to
-    /// move or resize it as Select would, rather than drawing a new shape: a handle of the selected comment, or a
-    /// comment's body. A rectangle or oval is held by its outline only, so a smaller shape can still be drawn inside
+    /// move or resize it as Select would, rather than drawing a new shape: a resize handle of the selected comment, or
+    /// a comment's body. A line's ends and a polygon's corners are not held: a new line starts at the end of the one
+    /// just drawn, as the framework's own rule for handles while drawing has it. A rectangle or oval is held by its outline only, so a smaller shape can still be drawn inside
     /// one; a text markup is never held (a shape is drawn over highlighted text), nor a locked comment. The Draw tool
     /// holds no stroke by its body: handwriting crosses its own strokes. Not while a polygon is being clicked out.
     fn grab_at(&self, pos: Pos2, cx: &ToolContext<'_>) -> bool {
@@ -157,7 +158,8 @@ impl<'a> CommentsTool<'a> {
         let primary = &self.annotate.selected[self.annotate.selected.len().saturating_sub(1)..];
         let held = |id| annotations.iter().find(|a| a.id == id).filter(|a| !a.locked && !a.kind.is_markup());
         match hit(annotations, primary, at, tolerance, icon_side) {
-            Some(AnnotationHit::Handle(id, _)) => held(id).is_some(),
+            Some(AnnotationHit::Handle(id, AnnotationHandle::Box(..))) => held(id).is_some(),
+            Some(AnnotationHit::Handle(..)) => false,
             Some(AnnotationHit::Body(id)) => tool != CommentTool::Ink && held(id).is_some_and(|a| on_outline(a, at, tolerance)),
             None => false,
         }
