@@ -37,3 +37,28 @@ The PR body itself could not be read from here, so match these to the existing l
 Add under "Verification":
 
 - `cargo fmt --check`, `cargo clippy -p craft-behavior -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings` and `cargo test -p craft-ui-panels -p craft-ui-patterns -p craft-behavior` pass on d0363a85f5. Each new test was checked to fail with its fix removed.
+
+# Second review (on d0363a85f5)
+
+## 5. crates/ui-patterns/src/patterns/dock/area.rs:3160 (opt-in checked only on shown panels)
+
+Fixed in 42044248c3. The edge now snaps only when every panel of the whole column asks for it, hidden ones included, so a hidden panel that did not opt in turns the gesture off. A new test (`a_hidden_panel_that_does_not_opt_in_or_close_keeps_the_edge_from_closing_the_column`) covers it, and the hidden-panel collapse test now opts its hidden panel in.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+## 6. crates/ui-patterns/src/patterns/dock/area.rs:3390 (hidden panels survive a close)
+
+Fixed in 4580772176. Letting go now closes every panel of the whole column, hidden ones included, so none comes back alone later. Close is offered only when every one of them can close. Covered by `closing_a_column_by_its_edge_closes_its_hidden_panels_too` and a "does not close" case in the test above.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+## PR description additions (second review)
+
+Add under "Tests":
+
+- `a_hidden_panel_that_does_not_opt_in_or_close_keeps_the_edge_from_closing_the_column`: a hidden panel that does not ask for the gesture, or does not close, keeps the edge from closing the column.
+- `closing_a_column_by_its_edge_closes_its_hidden_panels_too`: letting go closes the column's hidden panels along with the shown ones.
+
+Replace the "Verification" line with:
+
+- `cargo fmt --check`, `cargo clippy -p craft-behavior -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings` and `cargo test -p craft-ui-panels -p craft-ui-patterns -p craft-behavior` pass on 4580772176. Each new test was checked to fail with its fix removed.

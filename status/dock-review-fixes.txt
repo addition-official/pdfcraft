@@ -1,4 +1,8 @@
-STATUS: WORKING
-HEAD: craft-libs claude/dock-drag-closes d0363a85f5
+STATUS: DONE
+HEAD: craft-libs claude/dock-drag-closes 4580772176
 QUESTION: none
-NOTE: Working on the two new review findings in area.rs (hidden panels' opt-in and close).
+NOTE: Both second-review findings fixed with tests: 42044248c3 (hidden panels must opt in), 4580772176 (closing closes hidden panels; Close needs all closable). Replies appended to dock-review-fixes-replies.md.
+NOTE: Each new test was checked to fail without its fix. The clippy::manual_option_zip failure still does not reproduce with this clippy (0.1.100).
+PASS cargo fmt --check
+PASS cargo clippy -p craft-behavior -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings
+PASS cargo test -p craft-ui-panels -p craft-ui-patterns -p craft-behavior
