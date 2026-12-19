@@ -34,5 +34,3 @@ No issue: asked for by a PdfCraft user on Ubuntu (KDE Plasma), who tried the beh
 PdfCraft's opt-in for its Tools panel follows in its own PR after a craft-libs rev bump.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01CQbN3QTe5Zvpz2KvTRWw37

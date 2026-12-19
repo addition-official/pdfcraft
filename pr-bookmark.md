@@ -25,5 +25,3 @@ Related, not changed here: #9809 and #9656 reuse `bookmark_position` for the rea
 - Not run: other crates' tests; Windows and macOS.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01CQbN3QTe5Zvpz2KvTRWw37

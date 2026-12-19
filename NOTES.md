@@ -2,7 +2,7 @@
 
 Kept by Claude for the user's PdfCraft work, so any new chat can pick up where the last left off. This branch
 (`claude/notes` on addition-official/pdfcraft) is notes only: never part of a PR. Update it whenever something
-changes. Last updated: 2026-12-19 (local manager: first three steps done).
+changes. Last updated: 2026-12-19 (personal details removed).
 
 Also read: the shadow handoff note,
 https://github.com/addition-official/craft-libs/blob/claude/shadow-handoff/SHADOW-HANDOFF.md (window shadow and
@@ -13,8 +13,8 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 - Vibe coding: not a programmer. Explain in **plain, short words**. No jargon, no made-up nicknames for things,
   no info dumps. Don't ask them technical questions they can't answer; decide and tell them.
 - **American English, never em dashes.**
-- Ubuntu 26.04, KDE Plasma 6, Wayland, Ryzen 7 7730U laptop, Central Time. Uses PdfCraft (ArtCraft) 0.23.2 with
-  PdfCraft's own title bar.
+- Linux, KDE Plasma 6, Wayland. Uses PdfCraft (ArtCraft) 0.23.2 with PdfCraft's own title bar. Machine details are
+  in the manager's local memory, never on GitHub.
 - Wants an **HTML mockup first** for new UI behavior (tested in a browser before sending, not buggy), then a plan
   in plain words, then code.
 - **Throwaway test builds** to try features before anything goes upstream. Check each build thoroughly in a real
@@ -29,7 +29,7 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 
 ## The manager
 
-A local Claude Code session in the desktop app on the user's PC (`~/pdfcraft-manager`), with Claude in Chrome for
+A local Claude Code session in the desktop app on the user's PC, with Claude in Chrome for
 GitHub writes (the PC has no `gh` and no token; reads use public `curl`/`git`). Cloud sessions do the coding.
 
 ## Next steps for the manager (2026-12-19)
@@ -52,7 +52,7 @@ in its review summary, not a code thread); storytold/craft-libs#9981 opened from
 | Tools panel snap to close (fade + "Let go to close the panel" 49pt past least width, release/click closes, back out 8pt cancels, cancelled press clears) | addition-official/craft-libs `claude/dock-drag-closes` (fc0604f1e, rebased on upstream main 5229d7074 on 2026-12-19; 392 docking tests, clippy, fmt pass). PR text: `pr-dock-drag-closes.md`; prefilled link: `pr-dock-drag-closes-link.txt` | storytold/craft-libs#9981 opened 2026-12-19; a human reviewer. Later: PdfCraft rev bump PR, then PdfCraft PR: Tools `.drag_closes(true)` + min width (claude/tools-min-width; its test must stop short of the snap distance or assert the close) |
 | Window shadow + rounded corners, per window | see shadow handoff note; craft-libs `claude/frame-corners` (per-window done in d7ec90e: plugin per viewport, `attach_window_shadow`, example with a second window; checked under weston nested in Xvfb) | user testing the example on KDE; then rebase on main, squash, drop TEMP commits, open PR (after winit#74 and egui#129 merge, or ask) |
 | Comment drag leaves a duplicate | storytold/pdfcraft#9534 (unclaimed); storytold/pdfcraft#8182 fixes Fill & Sign only | the user's decision |
-| Chrome-style dragging of dock tabs | not started | after everything else; user asked in Discord #craft-apps |
+| Chrome-style dragging of dock tabs | not started | after everything else; user asked for it |
 
 Done or dropped: ghost X in Organize pages and the open-hand cursor (fixed upstream); page.organize tooltip
 (fixed upstream #8103); Esc not leaving a draw tool (focus, not pursued).
@@ -72,9 +72,12 @@ Done or dropped: ghost X in Organize pages and the open-hand cursor (fixed upstr
 
 ## Daily check
 
-Cloud routine "PdfCraft daily PR check" (`trig_01Cv2MK5A38iaKzLyksdLBxy`), 9:42 AM Central
-(`CRON_TZ=America/Chicago 42 9 * * *`), runs even with the PC off. Each run is a new cloud session: it reads this
-file's Open work table, checks those PRs plus any other open addition-official PR through the public GitHub API, and
-reports only what changed in the last 24 hours. Never pushes or posts. The old "Daily check of open PRs"
-(`trig_014yBsBXLVFjUPhE6om1Evsk`, posted into the old chat) is turned off, not deleted. "Check PR 9776" belongs to the
-WordCraft chat; leave it.
+A cloud routine, "PdfCraft daily PR check", runs every morning (also with the PC off). Each run is a new cloud
+session: it reads this file's Open work table, checks those PRs plus any other open addition-official PR through the
+public GitHub API, and reports only what changed in the last 24 hours. Never pushes or posts. The old "Daily check of
+open PRs" is turned off, not deleted.
+
+## Privacy
+
+Nothing personal on GitHub: no hardware, OS version, time zone, names, Discord, session or task IDs, claude.ai links
+or local paths, in PRs, comments, commits or this branch.
