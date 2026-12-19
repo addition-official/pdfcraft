@@ -1,4 +1,8 @@
-STATUS: WORKING
-HEAD: craft-libs claude/dock-drag-closes fc0604f1e
+STATUS: DONE
+HEAD: craft-libs claude/dock-drag-closes d0363a85f5
 QUESTION: none
-NOTE: Started; reading the four review findings and the PR branch.
+NOTE: All four review findings fixed with tests, 4 commits pushed on top of fc0604f1e (68aabfbbfe, cb8afa60da, 7060b786b5, d0363a85f5). Replies are in dock-review-fixes-replies.md.
+NOTE: The expected clippy::manual_option_zip failure in craft-ui-contract did not reproduce with this clippy (0.1.100), so clippy passed outright. Each new test was checked to fail without its fix.
+PASS cargo fmt --check
+PASS cargo clippy -p craft-behavior -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings
+PASS cargo test -p craft-ui-panels -p craft-ui-patterns -p craft-behavior
