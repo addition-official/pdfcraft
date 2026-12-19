@@ -1,7 +1,32 @@
-STATUS: WORKING
+STATUS: DONE
 HEAD: pdfcraft claude/sharp-ui-text 0ee88f27e
 QUESTION: none
-NOTE: Fix, tests, crops, test build and PR text pushed; full ui-egui test run, xtask layers and parity still running.
+NOTE: Binning off at every scale and Gamma(0.75) for light text, set from the app's raw-input hook; craft-libs at the pinned rev syncs the curve to the app's mode. theme.rs is not in the module tree on main, so the dead theme::apply was removed and the setting lives in fonts.rs.
+NOTE: PR text: status/sharp-ui-text-pr.md ("Part of #730": #730 also covers page text). Crops: status/sharp-ui-text/ (4x nearest). Not run: real KDE/GNOME, Windows, macOS.
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
-PASS new tests fail on main (2 of 2) and pass on branch (theme:: 8 of 8)
+PASS cargo test -p pdfcraft-ui-egui (667 unit, 1878 integration, others)
+PASS cargo xtask layers
+PASS cargo xtask parity
+PASS new tests fail on main (2 of 2) and pass on the branch
+PASS packaged binary starts and measures the same as the branch build (Xvfb, light and dark)
+
+Measurements: Welcome page, "Organize pages" Tools panel label, Inter 13 px, 100 %
+(stem_solid = share of upright strokes reaching a solid pixel; mass = ink)
+                       Xvfb (X11)            weston 13 (Wayland)
+Light before (main)    0.495 / mass 306      0.495 / 306
+Light after (branch)   0.674 / mass 340      0.674 / 340
+Dark before (main)     0.745 / mass 387      0.745 / 387
+Dark after (branch)    0.849 / mass 380      0.849 / 380
+11 px captions, light: 0.241 -> 0.504; dark: 0.690 -> 0.774
+
+Binning on vs off by scale (whole Tools panel label column, 13 px, X11; light compared at the shipped Gamma(0.75) curve):
+100%: light 0.41 -> 0.50, dark 0.79 -> 0.86 (gain)
+110%: light 0.46 -> 0.58, dark 0.81 -> 0.92 (gain)
+125%: light 0.73 -> 0.57 (loss), dark 0.94 -> 0.95; 11 px captions light 0.35 -> 0.53 (gain), dark 0.92 -> 0.89
+150%: light 0.94 -> 0.94, dark 0.96 -> 0.96 (level)
+175%: light 0.96 -> 0.96, dark 0.96 -> 0.96 (level)
+Decision: off everywhere (as #76): gains at 100-110 %, mixed at 125 %, level from 150 %; each letter keeps one shape.
+
+Test build: branch claude/test-build-sharp-text, pdfcraft-sharp-text-v1.tar.xz
+sha256 ef969efe5697286cea62b218bed89025175ae35b94a42dcc9146477dbb605b05

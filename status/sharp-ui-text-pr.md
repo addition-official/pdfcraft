@@ -32,8 +32,8 @@ In `crates/ui-egui/tests/it/theme.rs`. Both fail on `main` and pass with this ch
 
 - `cargo fmt --check`: passes.
 - `cargo clippy -p pdfcraft-ui-egui -- -D warnings`: passes.
-- `cargo test -p pdfcraft-ui-egui`: RESULT_TESTS
-- `cargo xtask layers`: RESULT_LAYERS. `cargo xtask parity`: RESULT_PARITY.
+- `cargo test -p pdfcraft-ui-egui`: passes (667 unit tests, 1878 integration tests, the doc and other test binaries).
+- `cargo xtask layers` and `cargo xtask parity`: pass. No parity entry changes.
 - The new tests were run once on unchanged `main`: both fail.
 - The app on the Welcome page, "Organize pages" in the Tools panel (Inter 13 px, 100 %), under Xvfb (X11) and under weston 13 (Wayland, pixman). The two give the same numbers:
 
