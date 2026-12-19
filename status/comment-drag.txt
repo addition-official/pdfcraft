@@ -1,4 +1,7 @@
 STATUS: WORKING
-HEAD: pdfcraft claude/comment-drag-one-copy 54ad639ed
+HEAD: pdfcraft claude/comment-drag-one-copy 65047ff82
 QUESTION: none
-NOTE: Fix written (cover the old place with a tile of the page rendered without the comment, the approach of #8182 generalized to every movable comment); real-window check passes on a 150k-path page. Running tests and checks next.
+NOTE: Fix and tests committed and pushed; new tests fail on main and pass with the fix. Running the full test suites, then the test build and final screenshots.
+PASS cargo fmt --check
+PASS cargo clippy -p pdfcraft-render -p pdfcraft-engine -p pdfcraft-ui-egui -- -D warnings
+PASS cargo test -p pdfcraft-render
