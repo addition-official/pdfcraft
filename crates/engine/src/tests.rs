@@ -5755,6 +5755,28 @@ fn comment_summary_follows_a_group_chain_a_bounded_number_of_steps() {
     assert!(!text.contains("LOOP"), "{text}");
 }
 
+/// An ink drawing lists its strokes (`/InkList`) so the viewer can press on them: the same when the file is read and
+/// after an edit refreshes the list from the object graph. A stroke's odd last number is dropped; other comments have
+/// none.
+#[test]
+fn ink_strokes_are_listed_when_opened_and_after_an_edit() {
+    let bytes = pdf_with_annots(&[
+        b"<< /Type /Annot /Subtype /Ink /Rect [10 10 90 90] /InkList [[10 10 50 90] [60 60 70 70 80]] >>",
+        b"<< /Type /Annot /Subtype /Square /Rect [100 100 150 150] >>",
+    ]);
+    let mut s = Session::new().with_clock(|| 1_700_000_000);
+    let id = s.open("ink.pdf", None, Arc::new(bytes), None).unwrap();
+    let strokes = |s: &Session, subtype: &str| {
+        s.get(id).unwrap().info.annotations.iter().find(|a| a.subtype == subtype).map(|a| a.strokes.clone()).expect("listed")
+    };
+    let expected = vec![vec![[10.0, 10.0], [50.0, 90.0]], vec![[60.0, 60.0], [70.0, 70.0]]];
+    assert_eq!(strokes(&s, "Ink"), expected, "read from the file");
+    assert!(strokes(&s, "Square").is_empty());
+    s.apply(id, Edit::SetAnnotationContents { page: 0, index: 1, text: "Edited".into() }).unwrap();
+    assert_eq!(strokes(&s, "Ink"), expected, "after an edit");
+    assert!(strokes(&s, "Square").is_empty());
+}
+
 /// Deleting a group's primary removes the subordinate's `/IRT` in the same edit, as Acrobat does:
 /// the subordinate lists as a comment of its own and keeps `/RT /Group`. One undo puts the group
 /// back, `/IRT` included.

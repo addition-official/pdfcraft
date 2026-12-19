@@ -118,6 +118,7 @@ pub(super) fn retained(a: &Annotation) -> usize {
             a.subtype.len(),
             std::mem::size_of_val(a.quads.as_slice()),
             std::mem::size_of_val(a.points.as_slice()),
+            a.strokes.iter().map(|s| std::mem::size_of_val(s.as_slice()) + std::mem::size_of::<Vec<[f32; 2]>>()).fold(0, usize::saturating_add),
             std::mem::size_of::<Annotation>(),
         ])
         .fold(0, usize::saturating_add)
@@ -276,6 +277,18 @@ impl<'a> Inspector<'a> {
                 }
                 _ => Vec::new(),
             };
+            // An ink drawing's strokes (keep in step with `pdfcraft_annot::summaries`).
+            let strokes: Vec<Vec<[f32; 2]>> = match d.get(b"InkList").map(|o| self.resolve(o)) {
+                Ok(Object::Array(list)) if subtype == "Ink" => list
+                    .iter()
+                    .filter_map(|s| match self.resolve(s) {
+                        Object::Array(s) => Some(s.iter().map(|o| self.resolve(o).as_float().unwrap_or(0.0)).collect::<Vec<f32>>()),
+                        _ => None,
+                    })
+                    .map(|s| s.as_chunks::<2>().0.to_vec())
+                    .collect(),
+                _ => Vec::new(),
+            };
             // A callout: its arrow point and knee, and its text box (keep in step with
             // `pdfcraft_annot::summaries`).
             let (points, text_box) = match self.callout(d, rect) {
@@ -329,6 +342,7 @@ impl<'a> Inspector<'a> {
                 fill_sign,
                 no_rotate: d.get(b"F").is_ok_and(|f| draw_flags(self.resolve(f)) & 16 != 0),
                 points,
+                strokes,
                 text_box,
                 popup,
             };

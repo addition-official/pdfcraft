@@ -3831,7 +3831,7 @@ milestone = "M5"
 status = "shipped"
 commands = ["comment.ink"]
 tools = ["comment_add"]
-evidence = ["crates/ui-egui/tests/it/comments.rs::shapes_and_ink_are_drawn_by_dragging", "crates/annot/src/tests.rs::ink_strokes_are_smooth_curves_through_their_points", "crates/annot/src/tests.rs::drawings_resize_by_scaling_their_strokes"]
+evidence = ["crates/ui-egui/tests/it/comments.rs::shapes_and_ink_are_drawn_by_dragging", "crates/annot/src/tests.rs::ink_strokes_are_smooth_curves_through_their_points", "crates/annot/src/tests.rs::drawings_resize_by_scaling_their_strokes", "crates/ui-egui/tests/it/shape_hand_back.rs::one_shape_hands_back_to_select_with_the_shape_selected", "crates/ui-egui/tests/it/shape_hand_back.rs::a_pinned_pen_draws_across_an_earlier_stroke"]
 notes = "one ink annotation per stroke; strokes are drawn as smooth curves through their points, as in Acrobat; resize with the 8 handles (the strokes scale into the new box)"
 
 [[feature]]
@@ -3855,7 +3855,7 @@ milestone = "M5"
 status = "shipped"
 commands = ["comment.line"]
 tools = ["comment_add"]
-evidence = ["crates/annot/src/tests.rs::every_tool_creates_a_drawable_comment", "crates/annot/src/tests.rs::a_positive_leader_length_puts_the_line_above_a_left_to_right_line_and_a_negative_one_below", "crates/annot/src/tests.rs::an_inline_caption_breaks_the_line_around_its_text"]
+evidence = ["crates/annot/src/tests.rs::every_tool_creates_a_drawable_comment", "crates/annot/src/tests.rs::a_positive_leader_length_puts_the_line_above_a_left_to_right_line_and_a_negative_one_below", "crates/annot/src/tests.rs::an_inline_caption_breaks_the_line_around_its_text", "crates/ui-egui/tests/it/shape_hand_back.rs::one_shape_hands_back_to_select_with_the_shape_selected", "crates/ui-egui/tests/it/shape_hand_back.rs::a_pinned_drawing_tool_grabs_the_comment_under_the_press"]
 notes = "A line without an appearance is drawn with its leader lines (/LL, /LLE, /LLO: the line sits |LL| + LLO from /L, on the left of travel for a positive /LL) and its caption (/Cap, /CP Inline or Top, /CO), endings at the line itself (ISO 32000-2 Table 178). Not yet: the tool can't add leader lines or a caption, the caption is always black Helvetica 10 (no /DS or rich-text styling), and drawing past /Rect is clipped (/Rect isn't grown)."
 
 [[feature]]
@@ -3867,7 +3867,7 @@ milestone = "M5"
 status = "shipped"
 commands = ["comment.arrow"]
 tools = ["comment_add"]
-evidence = ["crates/ui-egui/tests/it/comments.rs::shapes_and_ink_are_drawn_by_dragging"]
+evidence = ["crates/ui-egui/tests/it/comments.rs::shapes_and_ink_are_drawn_by_dragging", "crates/ui-egui/tests/it/shape_hand_back.rs::one_shape_hands_back_to_select_with_the_shape_selected", "crates/ui-egui/tests/it/shape_hand_back.rs::a_pinned_drawing_tool_grabs_the_comment_under_the_press"]
 notes = ""
 
 [[feature]]
@@ -3879,8 +3879,8 @@ milestone = "M5"
 status = "shipped"
 commands = ["comment.square"]
 tools = ["comment_add", "comment_edit"]
-evidence = ["crates/ui-egui/tests/it/comments.rs::shapes_and_ink_are_drawn_by_dragging", "crates/annot/src/tests.rs::restyle_and_resize_redraw_the_appearance", "crates/annot/src/tests.rs::shapes_can_be_filled_and_unfilled", "crates/ui-egui/tests/it/comments.rs::shapes_take_a_fill_colour_from_the_quick_bar_and_properties", "crates/ui-egui/tests/it/comments.rs::a_shape_just_drawn_resizes_from_its_handles_without_the_select_tool"]
-notes = "resize with the 8 handles, straight after drawing with the tool still on (#2338); fill colour or no fill (#686) from the quick bar, Properties and comment_edit `fill`; fill swatches are the comment palette only (no custom colour picker yet)"
+evidence = ["crates/ui-egui/tests/it/comments.rs::shapes_and_ink_are_drawn_by_dragging", "crates/annot/src/tests.rs::restyle_and_resize_redraw_the_appearance", "crates/annot/src/tests.rs::shapes_can_be_filled_and_unfilled", "crates/ui-egui/tests/it/comments.rs::shapes_take_a_fill_colour_from_the_quick_bar_and_properties", "crates/ui-egui/tests/it/comments.rs::a_shape_just_drawn_resizes_from_its_handles_without_the_select_tool", "crates/ui-egui/tests/it/shape_hand_back.rs::one_shape_hands_back_to_select_with_the_shape_selected", "crates/ui-egui/tests/it/shape_hand_back.rs::a_pinned_drawing_tool_grabs_the_comment_under_the_press"]
+notes = "one rectangle, then back to Select with it selected, unless the quick bar's Keep tool selected pin is on; with the tool pinned, a press on a rectangle's outline moves it and inside it draws; resize with the 8 handles, straight after drawing with the tool still on (#2338); fill colour or no fill (#686) from the quick bar, Properties and comment_edit `fill`; fill swatches are the comment palette only (no custom colour picker yet)"
 
 [[feature]]
 id = "comment.oval"
@@ -3891,7 +3891,7 @@ milestone = "M5"
 status = "shipped"
 commands = ["comment.circle"]
 tools = ["comment_add"]
-evidence = ["crates/annot/src/tests.rs::every_tool_creates_a_drawable_comment"]
+evidence = ["crates/annot/src/tests.rs::every_tool_creates_a_drawable_comment", "crates/ui-egui/tests/it/shape_hand_back.rs::one_shape_hands_back_to_select_with_the_shape_selected", "crates/ui-egui/tests/it/shape_hand_back.rs::a_pinned_drawing_tool_grabs_the_comment_under_the_press"]
 notes = ""
 
 [[feature]]
@@ -3903,7 +3903,7 @@ milestone = "M5"
 status = "shipped"
 commands = ["comment.polygon"]
 tools = ["comment_add"]
-evidence = ["crates/annot/src/tests.rs::polygons_clouds_connected_lines_callouts_and_carets_are_drawn", "crates/ui-egui/tests/it/comments.rs::polygons_clouds_connected_lines_callouts_and_inserted_text", "crates/automation/tests/it/automation.rs::drawing_comments_through_tools"]
+evidence = ["crates/annot/src/tests.rs::polygons_clouds_connected_lines_callouts_and_carets_are_drawn", "crates/ui-egui/tests/it/comments.rs::polygons_clouds_connected_lines_callouts_and_inserted_text", "crates/automation/tests/it/automation.rs::drawing_comments_through_tools", "crates/ui-egui/tests/it/shape_hand_back.rs::one_shape_hands_back_to_select_with_the_shape_selected", "crates/ui-egui/tests/it/shape_hand_back.rs::a_pinned_drawing_tool_grabs_the_comment_under_the_press"]
 notes = "click the corners; Enter, double-click or the first point finishes"
 
 [[feature]]
@@ -3915,7 +3915,7 @@ milestone = "M5"
 status = "shipped"
 commands = ["comment.polyline"]
 tools = ["comment_add"]
-evidence = ["crates/annot/src/tests.rs::polygons_clouds_connected_lines_callouts_and_carets_are_drawn", "crates/ui-egui/tests/it/comments.rs::polygons_clouds_connected_lines_callouts_and_inserted_text", "crates/ui-egui/tests/it/comments.rs::connected_lines_are_completed_from_the_context_menu", "crates/automation/tests/it/automation.rs::drawing_comments_through_tools"]
+evidence = ["crates/annot/src/tests.rs::polygons_clouds_connected_lines_callouts_and_carets_are_drawn", "crates/ui-egui/tests/it/comments.rs::polygons_clouds_connected_lines_callouts_and_inserted_text", "crates/ui-egui/tests/it/comments.rs::connected_lines_are_completed_from_the_context_menu", "crates/automation/tests/it/automation.rs::drawing_comments_through_tools", "crates/ui-egui/tests/it/shape_hand_back.rs::one_shape_hands_back_to_select_with_the_shape_selected", "crates/ui-egui/tests/it/shape_hand_back.rs::a_pinned_drawing_tool_grabs_the_comment_under_the_press"]
 notes = "Click the corners; Enter, a double-click or the right-click menu's Complete finishes the lines (the menu also takes the last point back and cancels the drawing), Backspace takes a point back."
 
 [[feature]]
