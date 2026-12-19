@@ -1,4 +1,15 @@
-STATUS: WORKING
+STATUS: DONE
 HEAD: none
 QUESTION: none
-NOTE: Pipeline traced (egui fork Skrifa+vello_cpu, hinting on, sub-pixel binning on). Harness shows binning is the biggest factor; app screenshots under Xvfb/weston next.
+NOTE: Main cause: theme::apply (crates/ui-egui/src/theme.rs:438), which turned egui sub-pixel binning off and set the light text gamma for #76, has no caller since the framework move, so egui defaults blur stems. Fix: ~10-15 lines in the app; optional autohinter option in the egui fork. Report: status/blurry-ui-text-report.md
+PASS harness-matches-app (0 of 1358 px differ >2/255, Inter 13 px)
+PASS x11-vs-wayland-identical (Xvfb vs weston nested, 100%)
+NOTE-ONLY not-run: real KDE Plasma session; cargo fmt/clippy/test (no code change proposed in a PR)
+
+Findings
+- egui fork 0.37 uses Skrifa 0.44 + vello_cpu 0.2 (the emilk/egui#7694 pipeline); hinting ON, Inter's TrueType hints move points vertically only.
+- Glyph quads sit on whole pixels; blur comes from 1/4-px sub-pixel binning inside the bitmap (egui default, previously disabled by PdfCraft, now dead code).
+- Text coverage curve is egui's default per egui theme (light: linear, thin; dark: 2c-c^2, heavy); on the fork's craft-libs rev it can come from the wrong theme (Xvfb: light UI drawn with dark curve, +42% ink vs FreeType).
+- Light "Organize pages" 13 px, stems fully on a pixel: now 0.50 (light curve) -> binning off 0.68 -> + autohinter 0.80; FreeType slight 0.61, full 0.72.
+- Remaining gap to KDE apps if KDE uses RGB subpixel smoothing: egui is grayscale only (large change, not recommended now).
+Crops: status/blurry-ui-text/01..05 (4x nearest)
