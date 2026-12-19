@@ -36,8 +36,10 @@ Startup uses Select; the remembered pin applies when an annotation tool is picke
 tool is one-shot: after one note, text box or shape (Rectangle, Oval, Line, Arrow, polygon,
 connected lines, cloud, or one Draw stroke, on its release) the tool hands back to Select with
 the new comment selected, so the next press on it moves it. Pinned, the tool stays; a press on an
-existing comment's outline or on a handle of the selected one moves or resizes it, while a press
-inside a rectangle or oval, on empty page, or with Draw on an earlier stroke draws. Older settings
+existing comment's outline or on a resize handle of the selected one moves or resizes it (the
+cursor shows Select's move or resize cursor there), while a press inside a rectangle or oval, on a
+line's end or a polygon's corner (a new line starts there), on empty page, or with Draw on an
+earlier stroke draws. Older settings
 without the key keep the default one-shot behavior. Non-boolean values are ignored, preserving
 the current choice and the other valid settings.
 
