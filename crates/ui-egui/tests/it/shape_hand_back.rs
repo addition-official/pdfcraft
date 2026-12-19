@@ -4,6 +4,7 @@
 
 use egui::{Pos2, pos2};
 use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_ui_egui::{PdfCraftApp, QuickTool, comments::CommentTool};
 
 // Contributor-original blank page: no document assets or fonts are needed.
@@ -23,7 +24,7 @@ startxref
 %%EOF";
 
 fn harness(tool: CommentTool, pinned: bool) -> Harness<'static, PdfCraftApp> {
-    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
+    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
@@ -127,6 +128,11 @@ fn one_shape_hands_back_to_select_with_the_shape_selected() {
         crate::support::wait_until(&mut h, "the drawn shape", |app| app.session.get(app.views[0].id).unwrap().info.annotations.len() == 1);
         assert_eq!(h.state().quick_tool, QuickTool::Select, "{tool:?}: one shape hands back to Select");
         assert_eq!(h.state().views[0].session.comments.selection(), vec![(0, 0)], "{tool:?}: the new shape is selected");
+        assert!(h.query_by_label("Back to the Select tool. The new comment is selected").is_some(), "{tool:?}: the hand-back is announced");
+        assert!(
+            h.query_all_by_label("Select").any(|n| n.accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)),
+            "{tool:?}: the toolbar shows Select as the tool in use"
+        );
 
         let before = rect(&h);
         let from = on_stroke(tool);

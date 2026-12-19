@@ -284,7 +284,11 @@ fn the_quick_bar_colour_changes_the_selected_arrow() {
     use pdfcraft_ui_egui::comments::CommentTool;
 
     // Arrows are saved as Line annotations; the Arrow tool's colour must still reach them.
-    let mut h = visible_page_harness(|app| app.set_option(&egui::Context::default(), "quick", "arrow").unwrap());
+    let mut h = visible_page_harness(|app| {
+        // The tool stays for the next shape while the quick bar's pin keeps it.
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "arrow").unwrap();
+    });
     drag_pt(&mut h, (20.0, 20.0), (120.0, 30.0));
     assert_eq!(comments(&h)[0].subtype, "Line");
     assert_eq!(h.state().quick_tool, QuickTool::Comment(CommentTool::Arrow), "the arrow tool is still active");
@@ -973,7 +977,11 @@ fn undoing_a_pen_stroke_before_its_raster_leaves_no_ghost() {
 
 #[test]
 fn pen_strokes_stay_unselected_so_writing_continues() {
-    let mut h = visible_page_harness(|app| app.set_option(&egui::Context::default(), "quick", "ink").unwrap());
+    let mut h = visible_page_harness(|app| {
+        // The tool stays for the next shape while the quick bar's pin keeps it.
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "ink").unwrap();
+    });
     // No Comments panel: the author's name should only show in a hover popup.
     h.set_option("panel", "none").unwrap();
     h.run_steps(2);
@@ -1239,7 +1247,11 @@ fn comments_are_selected_moved_and_deleted_with_the_select_tool() {
 /// drawing from an end: a new line starts there rather than dragging the one just drawn.
 #[test]
 fn line_ends_are_dragged_to_change_length_and_angle() {
-    let mut h = harness(|app| app.set_option(&egui::Context::default(), "quick", "line").unwrap());
+    let mut h = harness(|app| {
+        // The tool stays for the next shape while the quick bar's pin keeps it.
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "line").unwrap();
+    });
     drag_pt(&mut h, (40.0, 100.0), (140.0, 100.0));
     let line = comments(&h).into_iter().find(|a| a.subtype == "Line").expect("a line");
     assert_eq!(line.points.len(), 2);
@@ -1288,7 +1300,11 @@ fn line_ends_are_dragged_to_change_length_and_angle() {
 #[test]
 fn arrow_keys_nudge_all_selected_comments_as_one_undo_step() {
     use egui::Key;
-    let mut h = harness(|app| app.set_option(&egui::Context::default(), "quick", "square").unwrap());
+    let mut h = harness(|app| {
+        // The tool stays for the next shape while the quick bar's pin keeps it.
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "square").unwrap();
+    });
     drag_pt(&mut h, (30.0, 110.0), (80.0, 70.0));
     drag_pt(&mut h, (130.0, 110.0), (180.0, 70.0));
     h.set_option("quick", "select").unwrap();
@@ -1310,7 +1326,11 @@ fn arrow_keys_nudge_all_selected_comments_as_one_undo_step() {
 
 #[test]
 fn arrow_nudge_skips_locked_comments_and_duplicate_selection_entries() {
-    let mut h = visible_page_harness(|app| app.set_option(&egui::Context::default(), "quick", "square").unwrap());
+    let mut h = visible_page_harness(|app| {
+        // The tool stays for the next shape while the quick bar's pin keeps it.
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "square").unwrap();
+    });
     for (a, b) in [((20.0, 20.0), (60.0, 60.0)), ((100.0, 20.0), (140.0, 60.0)), ((180.0, 20.0), (220.0, 60.0))] {
         drag_pt(&mut h, a, b);
     }
@@ -1371,7 +1391,11 @@ fn the_rubber_band_shows_the_closing_side_with_shift_held() {
 /// Shift they go where the pointer is.
 #[test]
 fn shift_holds_new_lines_and_sides_level_or_plumb() {
-    let mut h = visible_page_harness(|app| app.set_option(&egui::Context::default(), "quick", "line").unwrap());
+    let mut h = visible_page_harness(|app| {
+        // The tool stays for the next shape while the quick bar's pin keeps it.
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "line").unwrap();
+    });
     let shift = |h: &mut Harness<'static, PdfCraftApp>, on: bool| {
         h.event(egui::Event::ModifiersChanged(if on { egui::Modifiers::SHIFT } else { egui::Modifiers::NONE }));
         h.run_steps(1);
@@ -4596,7 +4620,11 @@ fn other_edit_composers_keep_trimming_trailing_whitespace() {
 /// Delete removes every selected comment as one undo step.
 #[test]
 fn ctrl_click_selects_several_comments_and_delete_removes_them_all() {
-    let mut h = visible_page_harness(|app| app.set_option(&egui::Context::default(), "quick", "square").unwrap());
+    let mut h = visible_page_harness(|app| {
+        // The tool stays for the next shape while the quick bar's pin keeps it.
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "square").unwrap();
+    });
     for (a, b) in [((20.0, 20.0), (60.0, 60.0)), ((100.0, 20.0), (140.0, 60.0)), ((180.0, 20.0), (220.0, 60.0))] {
         drag_pt(&mut h, a, b);
     }
@@ -4637,7 +4665,11 @@ fn ctrl_click_selects_several_comments_and_delete_removes_them_all() {
 /// grabbed one takes the handles and the one that had them stays selected.
 #[test]
 fn dragging_any_selected_comment_moves_the_whole_selection() {
-    let mut h = visible_page_harness(|app| app.set_option(&egui::Context::default(), "quick", "square").unwrap());
+    let mut h = visible_page_harness(|app| {
+        // The tool stays for the next shape while the quick bar's pin keeps it.
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "square").unwrap();
+    });
     for (a, b) in [((20.0, 20.0), (60.0, 60.0)), ((100.0, 20.0), (140.0, 60.0)), ((180.0, 20.0), (220.0, 60.0))] {
         drag_pt(&mut h, a, b);
     }
@@ -5264,7 +5296,11 @@ fn properties_dialog_makes_the_text_box_font_size_default() {
 
 #[test]
 fn ctrl_selected_lines_nudge_together_and_undo() {
-    let mut h = harness(|app| app.set_option(&egui::Context::default(), "quick", "line").unwrap());
+    let mut h = harness(|app| {
+        // The tool stays for the next shape while the quick bar's pin keeps it.
+        app.comment_prefs.pinned = true;
+        app.set_option(&egui::Context::default(), "quick", "line").unwrap();
+    });
     for y in [40.0, 80.0, 120.0] {
         drag_pt(&mut h, (40.0, y), (160.0, y));
     }
