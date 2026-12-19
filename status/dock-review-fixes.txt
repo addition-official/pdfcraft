@@ -1,0 +1,4 @@
+STATUS: WORKING
+HEAD: craft-libs claude/dock-drag-closes fc0604f1e
+QUESTION: none
+NOTE: Started; reading the four review findings and the PR branch.
