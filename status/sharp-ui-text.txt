@@ -1,7 +1,7 @@
 STATUS: WORKING
 HEAD: pdfcraft claude/sharp-ui-text 0ee88f27e
 QUESTION: none
-NOTE: v2 in progress: egui autohinter option on addition-official/egui claude/ui-text-autohint, PdfCraft test branch, v2 test build. v1 results below stay valid.
+NOTE: v2 in progress. egui option pushed (addition-official/egui claude/ui-text-autohint 3f027d42, PR text status/sharp-ui-text-egui-pr.md). Split: egui gets only the missing autohinter option (opt-in per face); binning off and the per-mode curve stay in PdfCraft, because changing the fork's defaults would be a permanent fork-only divergence and change every snapshot, and the light/dark choice is the app's/craft-libs'. PdfCraft v2 is test-only (claude/sharp-ui-text-autohint): it needs the egui change merged and a rev bump first.
 NOTE: PR text: status/sharp-ui-text-pr.md ("Part of #730": #730 also covers page text). Crops: status/sharp-ui-text/ (4x nearest). Not run: real KDE/GNOME, Windows, macOS.
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
