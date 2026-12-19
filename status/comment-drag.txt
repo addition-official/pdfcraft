@@ -1,4 +1,4 @@
 STATUS: WORKING
 HEAD: pdfcraft claude/comment-drag-one-copy 54ad639ed
 QUESTION: none
-NOTE: Branch cut from upstream main; reading the code and the earlier fixes.
+NOTE: Fix written (cover the old place with a tile of the page rendered without the comment, the approach of #8182 generalized to every movable comment); real-window check passes on a 150k-path page. Running tests and checks next.
