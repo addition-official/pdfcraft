@@ -8,6 +8,6 @@ PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings (also --all-targets); rende
 PASS cargo test -p pdfcraft-ui-egui (666 unit + 1879 integration, 0 failed, 9 ignored as on main)
 PASS cargo test -p pdfcraft-render and -p pdfcraft-engine (v1 run; unchanged since)
 PASS new timing test fails on v1 code and passes on v2; earlier new tests fail on main and pass
-PASS cargo xtask parity, cargo xtask layers (v1 run; parity notes edited since, not re-run)
+PASS cargo xtask parity (re-run on v2), cargo xtask layers (v1 run; no crate dependencies changed since)
 PASS real window, 60 fps recordings, main vs packaged v2: rectangle move, quick grab, text box move, resize under the Rectangle tool, line end: v2 never shows the comment twice or its frame at the old place
 PASS packaged v2 binary tested from the tarball
