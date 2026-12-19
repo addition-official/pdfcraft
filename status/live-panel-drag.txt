@@ -1,4 +1,4 @@
 STATUS: WORKING
 HEAD: craft-libs claude/live-panel-drag 407119c93
 QUESTION: none
-NOTE: Started: branch cut from newest upstream main; reading the docking code.
+NOTE: Live drag works in tests (lift, close up, live preview, exact commit, Esc/focus loss, empty dock band, announcements). Next: full suites, chaos test, commits, then the PdfCraft test build and real-window checks.
