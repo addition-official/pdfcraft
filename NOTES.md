@@ -59,6 +59,11 @@ Done or dropped: ghost X in Organize pages and the open-hand cursor (fixed upstr
 
 ## Test builds
 
+- Snap-to-close for test builds only: craft-libs `claude/dock-drag-closes-on-pdfcraft-pin` (af6d3ec83c) is
+  `claude/dock-drag-closes` moved onto PdfCraft's pinned craft-libs `3d597d2`. Never a PR.
+- Test build v5 = PdfCraft `claude/tools-min-width` + the bookmark fix (`claude/bookmark-current-page`) + that
+  craft-libs branch, with Tools opted in in `side_panels.rs`: split the `Tools | Toolbar` arm and give Tools
+  `Permissions::ALL.collapses(false).shares_column(false).drag_closes(true)`.
 - PdfCraft test builds: a git worktree of the PdfCraft branch, craft-libs patched with a cargo `--config` patch
   file mapping every craft-libs crate at PdfCraft's pinned rev to a local copy. Build with
   `CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_OPT_LEVEL=1 cargo build -p pdfcraft`, strip, tar.xz with a README.
