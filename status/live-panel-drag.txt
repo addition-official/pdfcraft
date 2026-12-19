@@ -1,4 +1,7 @@
 STATUS: WORKING
-HEAD: craft-libs claude/live-panel-drag 407119c93
+HEAD: craft-libs claude/live-panel-drag 17b3209a1
 QUESTION: none
-NOTE: Live drag works in tests (lift, close up, live preview, exact commit, Esc/focus loss, empty dock band, announcements). Next: full suites, chaos test, commits, then the PdfCraft test build and real-window checks.
+NOTE: Branch pushed (3 commits): opt-in DockConfig::live_drag with behavior tests and seeded chaos tests (model and UI); port to PdfCraft's pin pushed as claude/live-panel-drag-on-pdfcraft-pin. Now: full suites, main baseline, PdfCraft test build, real-window checks.
+PASS cargo fmt --check (ui-contract, ui-panels, ui-patterns)
+PASS cargo clippy --all-targets -D warnings (ui-contract, ui-panels, ui-patterns)
+PASS cargo test -p craft-ui-panels
