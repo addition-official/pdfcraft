@@ -68,7 +68,14 @@ pub fn on_interface_baseline(mut data: FontData) -> FontData {
 }
 
 fn own_face(platform: FontPolicyPlatform, name: &str, bytes: &'static [u8]) -> FontData {
-    FontData::from_static(bytes).tweak(primary_tweak(platform, name))
+    let mut tweak = primary_tweak(platform, name);
+    // Inter's own instructions only hint vertically, so its upright stems land between pixels at
+    // interface sizes; the automatic hinter snaps them, as FreeType's "slight" style does. Page
+    // text is drawn by the page renderer and is not affected.
+    if name.starts_with("Inter") {
+        tweak.hinting_engine = egui::epaint::text::HintingEngine::Automatic;
+    }
+    FontData::from_static(bytes).tweak(tweak)
 }
 
 /// The interface font stack for `lang`: Inter and JetBrains Mono first, then the craft-fonts faces
