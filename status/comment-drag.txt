@@ -1,15 +1,13 @@
-STATUS: WORKING
-HEAD: pdfcraft claude/comment-drag-one-copy 780be551b
+STATUS: DONE
+HEAD: pdfcraft claude/comment-drag-one-copy 663b0b682
 QUESTION: none
-NOTE: Working on follow-up: resize with the rectangle tool still active, selection frame at the old place after release, rectangle move, line end. v1 results below are from before this follow-up.
-NOTE: Test build on claude/test-build-comment-drag, pdfcraft-comment-drag-v1.tar.xz sha256 19667dc61ecedd7a79562805fc3bcb10e5aa0d50fcec8445e438ca338cce7d70; screenshots in status/comment-drag/ (before = upstream main, after = the packaged build). PR text in comment-drag-pr.md.
+NOTE: v2 fixes all four reports (cover now under every comment tool, kept when the drag is let go before its tile is in, frame not drawn at the old place after release, line end checked); test build pdfcraft-comment-drag-v2.tar.xz sha256 afd21a3d5e9168e6f6eee38db1d87d3808922fc6028a4e9311a3d57cb059f19f on claude/test-build-comment-drag; frame-by-frame before/after in status/comment-drag/.
+NOTE: Item 3 is upstream behaviour, unchanged here: on main, after drawing with Rectangle the tool stays on (Keep tool selected off; only notes/text boxes hand back to Select), a press-and-drag inside the rectangle draws a second one, and with Line on, pressing a line's end draws a new line; a selected comment's handles do resize under a drawing tool.
 PASS cargo fmt --check
-PASS cargo clippy -p pdfcraft-render -p pdfcraft-engine -p pdfcraft-ui-egui -- -D warnings
-PASS cargo test -p pdfcraft-render
-PASS cargo test -p pdfcraft-engine
-PASS cargo test -p pdfcraft-ui-egui (1877/1878 on first run; the failing test asserted the old double and was updated, then passed)
-PASS new tests fail on main and pass with the fix (4 tests)
-PASS cargo xtask parity
-PASS cargo xtask layers
-PASS real window: rectangle move, text box move, corner resize show once (main shows twice)
-PASS packaged binary tested from the tarball
+PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings (also --all-targets); render and engine unchanged since v1, clippy passed there
+PASS cargo test -p pdfcraft-ui-egui (666 unit + 1879 integration, 0 failed, 9 ignored as on main)
+PASS cargo test -p pdfcraft-render and -p pdfcraft-engine (v1 run; unchanged since)
+PASS new timing test fails on v1 code and passes on v2; earlier new tests fail on main and pass
+PASS cargo xtask parity, cargo xtask layers (v1 run; parity notes edited since, not re-run)
+PASS real window, 60 fps recordings, main vs packaged v2: rectangle move, quick grab, text box move, resize under the Rectangle tool, line end: v2 never shows the comment twice or its frame at the old place
+PASS packaged v2 binary tested from the tarball
