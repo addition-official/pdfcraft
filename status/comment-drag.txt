@@ -1,7 +1,16 @@
-STATUS: WORKING
-HEAD: pdfcraft claude/comment-drag-one-copy 65047ff82
+STATUS: DONE
+HEAD: pdfcraft claude/comment-drag-one-copy 780be551b
 QUESTION: none
-NOTE: Fix and tests committed and pushed; new tests fail on main and pass with the fix. Running the full test suites, then the test build and final screenshots.
+NOTE: Reuses #8182's approach (a tile of the page rendered without the comment, laid over its old place), generalized to every movable comment and kept until the page is redrawn; it overlaps #8182 in signature_drag.rs (prepare_move, committed), so whichever lands second needs a small merge. Ink can't be grabbed to move on main either (resize covered instead).
+TEST BUILD: branch claude/test-build-comment-drag, pdfcraft-comment-drag-v1.tar.xz sha256 19667dc61ecedd7a79562805fc3bcb10e5aa0d50fcec8445e438ca338cce7d70
+SCREENSHOTS: status/comment-drag/ (before = upstream main, after = the packaged test build; mid-drag and 0.3 s after release; heavy page of 150,000 paths)
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-render -p pdfcraft-engine -p pdfcraft-ui-egui -- -D warnings
 PASS cargo test -p pdfcraft-render
+PASS cargo test -p pdfcraft-engine
+PASS cargo test -p pdfcraft-ui-egui (1877/1878 on first run; the failing test asserted the old double and was updated, then passed)
+PASS new tests fail on main and pass with the fix (4 tests)
+PASS cargo xtask parity
+PASS cargo xtask layers
+PASS real window: rectangle move, text box move, corner resize show once (main shows twice)
+PASS packaged binary tested from the tarball
