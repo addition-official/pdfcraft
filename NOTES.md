@@ -24,6 +24,7 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
   and a short list of **what to test**.
 - Before starting new work, have a Haiku subagent check upstream for existing issues/PRs (don't duplicate).
 - They open PRs and post comments themselves from links/text Claude gives them.
+- "What to test" means checks with an expected result ("do X: you should see Y"), not bare steps.
 - Background commands notify on finish: never add a command that just waits for another.
 
 ## Open work (as of 2026-12-19)
@@ -32,7 +33,7 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 |---|---|---|
 | Titled dock header drags the group from its empty space | storytold/craft-libs#9729 (addition-official/craft-libs `claude/titled-header-drag`) | a human reviewer |
 | A squeezed titled header drops the host's items before they cover Close | addition-official/craft-libs `claude/header-expand-gives-way` (commit "a narrow titled header drops the host's items...", the earlier port commit of #4528 is NOT needed) | storytold/craft-libs#4528 (mocenigo's) merging; then rebase on main, drop the port commit, open PR |
-| Bookmark goes to the page the page counter shows (not a strip of the page above) | addition-official/pdfcraft `claude/bookmark-current-page`; PR text in `pr-bookmark.md` here | NOT fixed for every page: user saw counter 10, new bookmark 9 (20-page PDF at 178% zoom). Investigating |
+| Bookmark goes to the page the page counter shows (also ignores a selection left on another page) | addition-official/pdfcraft `claude/bookmark-current-page` (95866648e + 0aa2e3501); PR text in `pr-bookmark.md` here | user tested v4: passes. PR link given to the user on 2026-12-19; they open it |
 | Tools panel least width = the All tools list's own width (names and pin never cut) | addition-official/pdfcraft `claude/tools-min-width` | user testing v3 |
 | Tools panel snap to close: dragging the edge 49pt past the least width fades it with "Let go to close the panel"; letting go closes, dragging back cancels; a plain click on the edge closes; a cancelled drag (Alt+Tab) clears the fade | test-build code: addition-official/craft-libs `claude/panel-snap-close-test` (on craft-libs 3d597d2, not PR quality) | user testing v3; then redo cleanly as a craft-libs PR + a PdfCraft PR |
 | Window shadow + rounded corners, per window | see shadow handoff note; craft-libs `claude/frame-corners` (per-window done in d7ec90e: plugin per viewport, `attach_window_shadow`, example with a second window; checked under weston nested in Xvfb) | user testing the example on KDE; then rebase on main, squash, drop TEMP commits, open PR (after winit#74 and egui#129 merge, or ask) |
