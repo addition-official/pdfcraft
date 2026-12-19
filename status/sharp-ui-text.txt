@@ -1,4 +1,7 @@
 STATUS: WORKING
-HEAD: pdfcraft claude/sharp-ui-text fc26db689
+HEAD: pdfcraft claude/sharp-ui-text 0ee88f27e
 QUESTION: none
-NOTE: Fix written (crates/ui-egui fonts.rs + app/frame.rs); theme.rs is not in the module tree on main at all, so the setting moves to fonts.rs. Now running the new tests on main (expected to fail), then on the branch.
+NOTE: Fix, tests, crops, test build and PR text pushed; full ui-egui test run, xtask layers and parity still running.
+PASS cargo fmt --check
+PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
+PASS new tests fail on main (2 of 2) and pass on branch (theme:: 8 of 8)
