@@ -2,7 +2,7 @@
 
 Kept by Claude for the user's PdfCraft work, so any new chat can pick up where the last left off. This branch
 (`claude/notes` on addition-official/pdfcraft) is notes only: never part of a PR. Update it whenever something
-changes. Last updated: 2026-12-19 (cloud jobs set up, first job running).
+changes. Last updated: 2026-12-19 (three jobs running).
 
 Also read: the shadow handoff note,
 https://github.com/addition-official/craft-libs/blob/claude/shadow-handoff/SHADOW-HANDOFF.md (window shadow and
@@ -26,22 +26,30 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 - They open PRs and post comments themselves from links/text Claude gives them.
 - "What to test" means checks with an expected result ("do X: you should see Y"), not bare steps.
 - Background commands notify on finish: never add a command that just waits for another.
+- One feature = one PR with clean commits in reading order, not a chain of PRs (reviewers' time).
+- Don't prepare work that waits on a merge in repos with 500+ open PRs (pdfcraft, craft-libs merge slowly);
+  egui and winit are fine.
+- Post replies to review findings a job fixed without asking; click like a person on GitHub, no page scripts.
+- Never take pictures of the user's real screen; test GUI things in a private hidden display (Xvfb is installed).
+- Mockups: HTML in ~/Downloads/pdfcraft-mockups, served at localhost:8765 only while the user looks at one.
 
 ## The manager
 
 A local Claude Code session in the desktop app on the user's PC, with Claude in Chrome for
 GitHub writes (the PC has no `gh` and no token; reads use public `curl`/`git`). Cloud sessions do the coding.
 
-## Next steps for the manager (2026-12-19)
+## Next steps for the manager (2026-12-19, later)
 
-Done 2026-12-19: CodeRabbit reply on storytold/pdfcraft#10515; storytold/craft-libs#9981 opened; daily check moved
-to a cloud routine; personal details removed from GitHub; cloud environment "PdfCraft" made; status branch working;
-first job (#9534) started; old test builds deleted from the PC; obsolete fork branches deleted (see below).
-
-1. Watch the #9534 job; when DONE, check its screenshots and test build, hand the build to the user.
-2. Read the environment check job's report (it may be waiting for the user's OK on a follow-up message).
-3. User checks the window shadow example by hand (maximize, snap, resize, second window); then clear
-   ~/craft-libs-pr/target.
+1. Comment drag (#9534) v2: the user's test of v1 found the old shape still shows while resizing, the selection
+   frame flashes at both places after release, and sometimes the rectangle shows at its old place for a moment.
+   Job `comment-drag` is making v2; test it in Xvfb before handing it over.
+2. craft-libs#9981: replies to CodeRabbit's 4 findings posted (fixes pushed). CodeRabbit then found 2 more
+   (hidden panels: opt-in check and closing them); job `dock-review-fixes` is fixing them; post replies after.
+3. Live panel dragging (job `live-panel-drag`): approved mockup `panel-drag-v2.html`; one PR, off by default,
+   chaos test, PdfCraft test build. Test it in Xvfb and weston before the user gets it.
+4. Blurry UI text: the user's screens are at 100% and PdfCraft runs native Wayland, so it's likely egui's own
+   text drawing. Upstream search running; then decide on a job.
+5. The user still has to check the window shadow example by hand (maximize, snap, resize, second window).
 
 ## Cloud jobs
 
@@ -68,8 +76,9 @@ first job (#9534) started; old test builds deleted from the PC; obsolete fork br
 | Tools panel least width = the All tools list's own width (names and pin never cut) | addition-official/pdfcraft `claude/tools-min-width` | user testing v3 |
 | Tools panel snap to close (fade + "Let go to close the panel" 49pt past least width, release/click closes, back out 8pt cancels, cancelled press clears) | addition-official/craft-libs `claude/dock-drag-closes` (fc0604f1e, rebased on upstream main 5229d7074 on 2026-12-19; 392 docking tests, clippy, fmt pass). PR text: `pr-dock-drag-closes.md`; prefilled link: `pr-dock-drag-closes-link.txt` | storytold/craft-libs#9981 opened 2026-12-19; a human reviewer. Later: PdfCraft rev bump PR, then PdfCraft PR: Tools `.drag_closes(true)` + min width (claude/tools-min-width; its test must stop short of the snap distance or assert the close) |
 | Window shadow + rounded corners, per window | see shadow handoff note; craft-libs `claude/frame-corners` (per-window done in d7ec90e: plugin per viewport, `attach_window_shadow`, example with a second window; checked under weston nested in Xvfb) | user testing the example on KDE; then rebase on main, squash, drop TEMP commits, open PR (after winit#74 and egui#129 merge, or ask) |
-| Comment drag shows only one copy | storytold/pdfcraft#9534 (claimed 2026-12-19); cloud job `comment-drag`, branch `claude/comment-drag-one-copy`; #8182 fixes Fill & Sign only, #1987 did pen strokes | the job |
-| Chrome-style dragging of dock tabs | not started | after everything else; user asked for it |
+| Comment drag shows only one copy | storytold/pdfcraft#9534 (claimed 2026-12-19); cloud job `comment-drag`, branch `claude/comment-drag-one-copy`; #8182 fixes Fill & Sign only, #1987 did pen strokes | v2 from the job (v1 failed the user's test) |
+| Dragged dock panel follows the mouse (live layout preview while held; off by default) | job `live-panel-drag`, craft-libs `claude/live-panel-drag`; mockup ~/Downloads/pdfcraft-mockups/panel-drag-v2.html | the job |
+| Blurry/soft UI text on KDE at 100% | not started; upstream search running | the search |
 
 Deleted fork branches (2026-12-19, checked first: nothing unique still needed, no PR used them): pdfcraft
 `claude/brave-gauss-szay46`, `claude/frame-shadow-test`; craft-libs `claude/integrated-frame-shadow-pdfcraft`,
