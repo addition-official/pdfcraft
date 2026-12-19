@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: pdfcraft claude/comment-drag-one-copy 780be551b
 QUESTION: none
-NOTE: Reuses #8182's approach (a tile of the page rendered without the comment, laid over its old place), for every movable comment, kept until the page is redrawn; it overlaps #8182 in signature_drag.rs (prepare_move, committed), so whichever lands second needs a small merge.
+NOTE: Working on follow-up: resize with the rectangle tool still active, selection frame at the old place after release, rectangle move, line end. v1 results below are from before this follow-up.
 NOTE: Test build on claude/test-build-comment-drag, pdfcraft-comment-drag-v1.tar.xz sha256 19667dc61ecedd7a79562805fc3bcb10e5aa0d50fcec8445e438ca338cce7d70; screenshots in status/comment-drag/ (before = upstream main, after = the packaged build). PR text in comment-drag-pr.md.
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-render -p pdfcraft-engine -p pdfcraft-ui-egui -- -D warnings
