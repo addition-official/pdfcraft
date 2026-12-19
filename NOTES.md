@@ -2,7 +2,7 @@
 
 Kept by Claude for the user's PdfCraft work, so any new chat can pick up where the last left off. This branch
 (`claude/notes` on addition-official/pdfcraft) is notes only: never part of a PR. Update it whenever something
-changes. Last updated: 2026-12-19 (three jobs running).
+changes. Last updated: 2026-12-19 afternoon (four jobs running).
 
 Also read: the shadow handoff note,
 https://github.com/addition-official/craft-libs/blob/claude/shadow-handoff/SHADOW-HANDOFF.md (window shadow and
@@ -30,6 +30,9 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 - Don't prepare work that waits on a merge in repos with 500+ open PRs (pdfcraft, craft-libs merge slowly);
   egui and winit are fine.
 - Post replies to review findings a job fixed without asking; click like a person on GitHub, no page scripts.
+- Test builds and judge how they LOOK mid-action before handing them over, not only whether the bug is gone.
+- Cloud jobs never use pop-up questions (AskUserQuestion); questions go in the status file with a recommended answer.
+- Start ready jobs on the user's next message; don't leave a "say go" buried at the end.
 - Never take pictures of the user's real screen; test GUI things in a private hidden display (Xvfb is installed).
 - Mockups: HTML in ~/Downloads/pdfcraft-mockups, served at localhost:8765 only while the user looks at one.
 
@@ -38,18 +41,21 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 A local Claude Code session in the desktop app on the user's PC, with Claude in Chrome for
 GitHub writes (the PC has no `gh` and no token; reads use public `curl`/`git`). Cloud sessions do the coding.
 
-## Next steps for the manager (2026-12-19, later)
+## Next steps for the manager (2026-12-19, afternoon)
 
-1. Comment drag (#9534) v2: the user's test of v1 found the old shape still shows while resizing, the selection
-   frame flashes at both places after release, and sometimes the rectangle shows at its old place for a moment.
-   Job `comment-drag` is making v2; test it in Xvfb before handing it over.
-2. craft-libs#9981: replies to CodeRabbit's 4 findings posted (fixes pushed). CodeRabbit then found 2 more
-   (hidden panels: opt-in check and closing them); job `dock-review-fixes` is fixing them; post replies after.
-3. Live panel dragging (job `live-panel-drag`): approved mockup `panel-drag-v2.html`; one PR, off by default,
-   chaos test, PdfCraft test build. Test it in Xvfb and weston before the user gets it.
-4. Blurry UI text: the user's screens are at 100% and PdfCraft runs native Wayland, so it's likely egui's own
-   text drawing. Upstream search running; then decide on a job.
-5. The user still has to check the window shadow example by hand (maximize, snap, resize, second window).
+Jobs running: `comment-drag` v3, `live-panel-drag`, `sharp-ui-text`, `tool-back-to-select`. When each is DONE:
+test its build in Xvfb (and weston) like a picky person (looks mid-action, plain and busy pages, cursor), then hand
+it to the user with "do X: you should see Y" steps.
+
+1. #9534 comment drag: v2 failed the user's test (resize stretched the outline into fat blurry bars; the cursor
+   showed the arrow while a drag moved the comment). v3 must look right mid-drag. Text boxes were fine.
+2. craft-libs#9981: all 6 CodeRabbit findings fixed, replied to and resolved. Waits for a human reviewer.
+3. Window shadow: the user tested it and it's fine. `claude/frame-corners-pr` on craft-libs is ready (3 commits on
+   main + a TEMP pin commit; finish steps in status/shadow-pr-prep-finish.md on claude/status). Open the PR once
+   storytold/winit#74 and storytold/egui#129 merge.
+4. Blurry text: cause found (status/blurry-ui-text-report.md): #76's text settings stopped applying after the
+   framework move on 2026-11-22. Job `sharp-ui-text` restores them.
+5. Drawing tools stay on after one shape even with the pin off (upstream behavior); job `tool-back-to-select`.
 
 ## Cloud jobs
 
@@ -75,10 +81,11 @@ GitHub writes (the PC has no `gh` and no token; reads use public `curl`/`git`). 
 | Bookmark goes to the page the page counter shows (also ignores a selection left on another page) | storytold/pdfcraft#10515 from addition-official/pdfcraft `claude/bookmark-current-page` (now 720cb0ef5: added CodeRabbit's on-screen check) | reply to CodeRabbit posted 2026-12-19; 2 workflows wait for a maintainer's approval; a human reviewer |
 | Tools panel least width = the All tools list's own width (names and pin never cut) | addition-official/pdfcraft `claude/tools-min-width` | user testing v3 |
 | Tools panel snap to close (fade + "Let go to close the panel" 49pt past least width, release/click closes, back out 8pt cancels, cancelled press clears) | addition-official/craft-libs `claude/dock-drag-closes` (fc0604f1e, rebased on upstream main 5229d7074 on 2026-12-19; 392 docking tests, clippy, fmt pass). PR text: `pr-dock-drag-closes.md`; prefilled link: `pr-dock-drag-closes-link.txt` | storytold/craft-libs#9981 opened 2026-12-19; a human reviewer. Later: PdfCraft rev bump PR, then PdfCraft PR: Tools `.drag_closes(true)` + min width (claude/tools-min-width; its test must stop short of the snap distance or assert the close) |
-| Window shadow + rounded corners, per window | see shadow handoff note; craft-libs `claude/frame-corners` (per-window done in d7ec90e: plugin per viewport, `attach_window_shadow`, example with a second window; checked under weston nested in Xvfb) | user testing the example on KDE; then rebase on main, squash, drop TEMP commits, open PR (after winit#74 and egui#129 merge, or ask) |
+| Window shadow + rounded corners, per window | craft-libs `claude/frame-corners-pr` (ready; TEMP pin commit last); egui test branch `claude/window-corner-radius-on-next` | storytold/winit#74 and storytold/egui#129 merging; the user tested it (fine) |
 | Comment drag shows only one copy | storytold/pdfcraft#9534 (claimed 2026-12-19); cloud job `comment-drag`, branch `claude/comment-drag-one-copy`; #8182 fixes Fill & Sign only, #1987 did pen strokes | v2 from the job (v1 failed the user's test) |
 | Dragged dock panel follows the mouse (live layout preview while held; off by default) | job `live-panel-drag`, craft-libs `claude/live-panel-drag`; mockup ~/Downloads/pdfcraft-mockups/panel-drag-v2.html | the job |
-| Blurry/soft UI text on KDE at 100% | not started; upstream search running | the search |
+| Blurry/soft UI text (lost #76 settings) | job `sharp-ui-text`, branch `claude/sharp-ui-text` | the job |
+| Drawing tools hand back to Select after one shape | job `tool-back-to-select` | the job |
 
 Deleted fork branches (2026-12-19, checked first: nothing unique still needed, no PR used them): pdfcraft
 `claude/brave-gauss-szay46`, `claude/frame-shadow-test`; craft-libs `claude/integrated-frame-shadow-pdfcraft`,
