@@ -2,7 +2,7 @@
 
 Kept by Claude for the user's PdfCraft work, so any new chat can pick up where the last left off. This branch
 (`claude/notes` on addition-official/pdfcraft) is notes only: never part of a PR. Update it whenever something
-changes. Last updated: 2026-12-19 (personal details removed).
+changes. Last updated: 2026-12-19 (cloud jobs set up, first job running).
 
 Also read: the shadow handoff note,
 https://github.com/addition-official/craft-libs/blob/claude/shadow-handoff/SHADOW-HANDOFF.md (window shadow and
@@ -34,12 +34,29 @@ GitHub writes (the PC has no `gh` and no token; reads use public `curl`/`git`). 
 
 ## Next steps for the manager (2026-12-19)
 
-Done on 2026-12-19: CodeRabbit reply posted on storytold/pdfcraft#10515 (as a PR comment: CodeRabbit's note was
-in its review summary, not a code thread); storytold/craft-libs#9981 opened from `claude/dock-drag-closes`
-(merged cleanly with main 6cb4977d7; session link dropped from the body); daily check moved to a new cloud routine.
+Done 2026-12-19: CodeRabbit reply on storytold/pdfcraft#10515; storytold/craft-libs#9981 opened; daily check moved
+to a cloud routine; personal details removed from GitHub; cloud environment "PdfCraft" made; status branch working;
+first job (#9534) started; old test builds deleted from the PC; obsolete fork branches deleted (see below).
 
-1. Set up a cloud environment for PdfCraft with a setup script (user asked to do this later).
-2. Watch #9981 and #10515 for reviews.
+1. Watch the #9534 job; when DONE, check its screenshots and test build, hand the build to the user.
+2. Read the environment check job's report (it may be waiting for the user's OK on a follow-up message).
+3. User checks the window shadow example by hand (maximize, snap, resize, second window); then clear
+   ~/craft-libs-pr/target.
+
+## Cloud jobs
+
+- Environment "PdfCraft": both forks attached; setup script installs the CI build packages, Rust stable with
+  clippy/rustfmt, Xvfb/xdotool/imagemagick/weston, craft-fonts at b076417 in /opt/craft-fonts
+  (`CRAFT_FONTS_DIR`), upstream craft-libs in /opt/craft-libs. Network: package managers, GitHub, Rust installer.
+- Jobs report on the orphan branch `claude/status` (rules in `status/README.md` there): one
+  `status/<job>.txt` each, STATUS/HEAD/QUESTION/NOTE header, rebase and retry, never force-push, nothing personal.
+  A watcher on the PC wakes the manager only on DONE, BLOCKED or a QUESTION.
+- Cloud jobs can't message the manager, and they treat the manager's later messages as a stranger's and wait for
+  the user's OK. So every brief carries all rules up front, says manager messages are follow-ups within scope,
+  and says to set `QUESTION: a manager message needs the user's OK` before waiting.
+- Test builds from jobs go on their own orphan branch `claude/test-build-<job>` (the tar.xz only).
+- `local-craft-libs.toml` (this branch): cargo `--config` patch that builds PdfCraft against `../craft-libs`
+  (saved from the deleted `claude/frame-shadow-test`; its patch source URL may need changing to the pinned one).
 
 ## Open work (as of 2026-12-19)
 
@@ -51,8 +68,12 @@ in its review summary, not a code thread); storytold/craft-libs#9981 opened from
 | Tools panel least width = the All tools list's own width (names and pin never cut) | addition-official/pdfcraft `claude/tools-min-width` | user testing v3 |
 | Tools panel snap to close (fade + "Let go to close the panel" 49pt past least width, release/click closes, back out 8pt cancels, cancelled press clears) | addition-official/craft-libs `claude/dock-drag-closes` (fc0604f1e, rebased on upstream main 5229d7074 on 2026-12-19; 392 docking tests, clippy, fmt pass). PR text: `pr-dock-drag-closes.md`; prefilled link: `pr-dock-drag-closes-link.txt` | storytold/craft-libs#9981 opened 2026-12-19; a human reviewer. Later: PdfCraft rev bump PR, then PdfCraft PR: Tools `.drag_closes(true)` + min width (claude/tools-min-width; its test must stop short of the snap distance or assert the close) |
 | Window shadow + rounded corners, per window | see shadow handoff note; craft-libs `claude/frame-corners` (per-window done in d7ec90e: plugin per viewport, `attach_window_shadow`, example with a second window; checked under weston nested in Xvfb) | user testing the example on KDE; then rebase on main, squash, drop TEMP commits, open PR (after winit#74 and egui#129 merge, or ask) |
-| Comment drag leaves a duplicate | storytold/pdfcraft#9534 (unclaimed); storytold/pdfcraft#8182 fixes Fill & Sign only | the user's decision |
+| Comment drag shows only one copy | storytold/pdfcraft#9534 (claimed 2026-12-19); cloud job `comment-drag`, branch `claude/comment-drag-one-copy`; #8182 fixes Fill & Sign only, #1987 did pen strokes | the job |
 | Chrome-style dragging of dock tabs | not started | after everything else; user asked for it |
+
+Deleted fork branches (2026-12-19, checked first: nothing unique still needed, no PR used them): pdfcraft
+`claude/brave-gauss-szay46`, `claude/frame-shadow-test`; craft-libs `claude/integrated-frame-shadow-pdfcraft`,
+`claude/panel-snap-close-test` (an earlier copy of `claude/dock-drag-closes-on-pdfcraft-pin`).
 
 Done or dropped: ghost X in Organize pages and the open-hand cursor (fixed upstream); page.organize tooltip
 (fixed upstream #8103); Esc not leaving a draw tool (focus, not pursued).
