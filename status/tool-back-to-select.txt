@@ -1,4 +1,4 @@
 STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/tool-back-to-select fc26db689
-QUESTION: With a pinned drawing tool, should a press grab only a comment's outline/handles (inside a rectangle or oval still draws, so boxes nest; Draw never grabs strokes, so handwriting can cross)? Recommended: yes, going ahead with it.
-NOTE: No existing PR or issue found. Hand-back, grab-while-drawing and tests written; building to check they fail on main and pass with the change.
+QUESTION: none
+NOTE: Grab rule confirmed (outline and handles grab; inside boxes and Draw strokes draw). Building and testing.
