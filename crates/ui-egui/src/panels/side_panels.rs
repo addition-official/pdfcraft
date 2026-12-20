@@ -426,9 +426,7 @@ impl PanelSpecs<PanelId> for DockSpecs {
             }
             PanelId::Document => PanelSpec::new(self.document_title.clone()).canvas(),
             PanelId::Tools => {
-                let spec = PanelSpec::new(self.tools_title.clone())
-                    .limits(SizeLimits::at_least(egui::vec2(self.tools_least, 0.0)))
-                    .command(command);
+                let spec = PanelSpec::new(self.tools_title.clone()).limits(SizeLimits::at_least(egui::vec2(self.tools_least, 0.0))).command(command);
                 if self.tools_footer { spec.footer() } else { spec }
             }
             side => {
