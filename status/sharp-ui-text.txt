@@ -1,32 +1,34 @@
-STATUS: WORKING
+STATUS: DONE
 HEAD: pdfcraft claude/sharp-ui-text 0ee88f27e
 QUESTION: none
-NOTE: v2 in progress. egui option pushed (addition-official/egui claude/ui-text-autohint 3f027d42, PR text status/sharp-ui-text-egui-pr.md). Split: egui gets only the missing autohinter option (opt-in per face); binning off and the per-mode curve stay in PdfCraft, because changing the fork's defaults would be a permanent fork-only divergence and change every snapshot, and the light/dark choice is the app's/craft-libs'. PdfCraft v2 is test-only (claude/sharp-ui-text-autohint): it needs the egui change merged and a rev bump first.
-NOTE: PR text: status/sharp-ui-text-pr.md ("Part of #730": #730 also covers page text). Crops: status/sharp-ui-text/ (4x nearest). Not run: real KDE/GNOME, Windows, macOS.
-PASS cargo fmt --check
+NOTE: v1 = claude/sharp-ui-text (PR-ready, unchanged). v2 = egui option FontTweak::hinting_engine on addition-official/egui claude/ui-text-autohint 3f027d42 (PR text status/sharp-ui-text-egui-pr.md) plus the test-only PdfCraft branch claude/sharp-ui-text-autohint aff9df65, which patches egui to the fork branch: it cannot land before the egui change is merged and the egui rev moves.
+NOTE: Split: egui gets only the missing opt-in (default unchanged). Binning off and the per-mode curve stay in the app, because moving them into egui's fork defaults would be a permanent fork-only divergence that changes every snapshot, and the mode choice is the app's/craft-libs'. Looks: v2 is crisper but lighter, with a ~0.5 px lower x-height (like FreeType slight); at 125% v1 and v2 match. Not run: real KDE/GNOME, Windows, macOS; full egui workspace tests; PdfCraft tests/clippy on the v2 test branch.
+PASS cargo fmt --check (pdfcraft)
 PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
 PASS cargo test -p pdfcraft-ui-egui (667 unit, 1878 integration, others)
 PASS cargo xtask layers
 PASS cargo xtask parity
-PASS new tests fail on main (2 of 2) and pass on the branch
-PASS packaged binary starts and measures the same as the branch build (Xvfb, light and dark)
+PASS new pdfcraft tests fail on main (2 of 2) and pass on the branch
+PASS egui: cargo fmt --check -p epaint -p egui
+PASS egui: cargo clippy -p epaint -p egui --all-targets --features epaint/default_fonts -- -D warnings
+PASS egui: cargo test -p epaint --features default_fonts (154 unit + integration + doc)
+PASS packaged v1 and v2 binaries start and measure the same as their branch builds
 
-Measurements: Welcome page, "Organize pages" Tools panel label, Inter 13 px, 100 %
-(stem_solid = share of upright strokes reaching a solid pixel; mass = ink)
-                       Xvfb (X11)            weston 13 (Wayland)
-Light before (main)    0.495 / mass 306      0.495 / 306
-Light after (branch)   0.674 / mass 340      0.674 / 340
-Dark before (main)     0.745 / mass 387      0.745 / 387
-Dark after (branch)    0.849 / mass 380      0.849 / 380
-11 px captions, light: 0.241 -> 0.504; dark: 0.690 -> 0.774
+Measurements: Welcome page, "Organize pages" label, Inter 13 px, 100 % (stem_solid / yedge / mass)
+                 Light                 Dark
+main             0.495 / 0.373 / 306   0.745 / 0.402 / 387
+v1               0.674 / 0.371 / 340   0.849 / 0.402 / 380
+v2 (autohinter)  0.753 / 0.402 / 299   0.918 / 0.439 / 333
+X11 (Xvfb) and Wayland (weston 13) identical for all three.
+11 px captions (stem_solid): light 0.241 / 0.504 / 0.516, dark 0.690 / 0.774 / 0.772 (main / v1 / v2)
+125 % label column: light 0.731 / 0.570 / 0.575, dark 0.944 / 0.953 / 0.946
 
-Binning on vs off by scale (whole Tools panel label column, 13 px, X11; light compared at the shipped Gamma(0.75) curve):
-100%: light 0.41 -> 0.50, dark 0.79 -> 0.86 (gain)
-110%: light 0.46 -> 0.58, dark 0.81 -> 0.92 (gain)
-125%: light 0.73 -> 0.57 (loss), dark 0.94 -> 0.95; 11 px captions light 0.35 -> 0.53 (gain), dark 0.92 -> 0.89
-150%: light 0.94 -> 0.94, dark 0.96 -> 0.96 (level)
-175%: light 0.96 -> 0.96, dark 0.96 -> 0.96 (level)
-Decision: off everywhere (as #76): gains at 100-110 %, mixed at 125 %, level from 150 %; each letter keeps one shape.
+Binning on vs off by scale (v1 decision, light at Gamma(0.75)):
+100%: light 0.41 -> 0.50, dark 0.79 -> 0.86 (gain); 110%: 0.46 -> 0.58, 0.81 -> 0.92 (gain)
+125%: light 0.73 -> 0.57 (loss), dark 0.94 -> 0.95; 11 px captions light 0.35 -> 0.53 (gain)
+150%/175%: level. Decision: off everywhere (as #76).
 
-Test build: branch claude/test-build-sharp-text, pdfcraft-sharp-text-v1.tar.xz
-sha256 ef969efe5697286cea62b218bed89025175ae35b94a42dcc9146477dbb605b05
+Crops (4x nearest): status/sharp-ui-text/0*.png (main vs v1), v2-0*.png (main vs v1 vs v2)
+Test builds on claude/test-build-sharp-text:
+pdfcraft-sharp-text-v1.tar.xz sha256 ef969efe5697286cea62b218bed89025175ae35b94a42dcc9146477dbb605b05
+pdfcraft-sharp-text-v2.tar.xz sha256 23788f76a5c0ce6d4e968033592636371386942ab350d1d61e52f3166e23594b
