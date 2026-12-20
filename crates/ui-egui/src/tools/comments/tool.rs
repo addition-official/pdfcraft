@@ -165,6 +165,27 @@ impl<'a> CommentsTool<'a> {
         }
     }
 
+    /// Select's cursor over the comment a press at `pos` would take hold of ([`Self::grab_at`]): a handle's resize
+    /// cursor, or the move cursor over a comment's body. For this base's canvas, which hands the pointer to `cursor`
+    /// but not to `each_pass`, so `grab_cursor` is never set there.
+    fn grab_icon(&self, pos: Pos2, cx: &ToolContext<'_>) -> Option<Cursor> {
+        if cx.gesture_id().is_some() || !self.grab_at(pos, cx) {
+            return None;
+        }
+        let space = cx.space()?;
+        let at = space.view.to_doc(pos);
+        let primary = &self.annotate.selected[self.annotate.selected.len().saturating_sub(1)..];
+        let icon = match hit(&self.annotate.annotations, primary, at, space.view.doc_len(cx.slop), space.view.doc_len(cx.icon_side()))? {
+            AnnotationHit::Handle(_, AnnotationHandle::Box(0, _)) => CursorIcon::ResizeVertical,
+            AnnotationHit::Handle(_, AnnotationHandle::Box(_, 0)) => CursorIcon::ResizeHorizontal,
+            AnnotationHit::Handle(_, AnnotationHandle::Box(-1, -1) | AnnotationHandle::Box(1, 1)) => CursorIcon::ResizeNwSe,
+            AnnotationHit::Handle(_, AnnotationHandle::Box(..)) => CursorIcon::ResizeNeSw,
+            AnnotationHit::Handle(_, _) => CursorIcon::Crosshair,
+            AnnotationHit::Body(_) => CursorIcon::Move,
+        };
+        Some(Cursor::System(icon))
+    }
+
     /// The annotation tool's press, cursor or other call `f` as the Select tool's: the drawing tool's gesture state
     /// is untouched, so the drawing tool is back for the next press.
     fn as_select<T>(&mut self, f: impl FnOnce(&mut AnnotateTool) -> T) -> T {
@@ -442,6 +463,9 @@ impl CanvasTool for CommentsTool<'_> {
         }
         if let Some(grab) = &self.grab_cursor {
             return grab.clone();
+        }
+        if let Some(grab) = cx.pointer.as_ref().and_then(|pointer| self.grab_icon(pointer.pos, cx)) {
+            return grab;
         }
         let own = self.annotate.cursor(cx);
         if self.annotating() {
