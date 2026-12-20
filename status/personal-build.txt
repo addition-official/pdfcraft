@@ -1,7 +1,9 @@
 STATUS: DONE
 HEAD: addition-official/pdfcraft personal/pdfcraft fdce5102d
-QUESTION: Add the ready pinned-cursor fix (branch claude/personal-pinned-cursor) to the next personal build? Recommended: yes.
+QUESTION: none (pinned-cursor fix: waiting for the user, per the manager)
 NOTE: Base v0.23.2 + all approved fixes; Actions run PASSED: https://github.com/addition-official/pdfcraft/actions/runs/50576312510 (artifact pdfcraft-personal-linux-x86_64). Tested tarball: claude/test-build-personal pdfcraft-personal-1.tar.xz sha256 94da49e7aacd026e7da9e778eb5b15b6bec1d2d82c600950f613986276c33b05 (built from 68af46944; fdce5102d adds only PERSONAL.md and formatting).
+NOTE: Pinned-cursor fix (branch claude/personal-pinned-cursor, not in this build): with the comment bar pin on, hovering a shape with a drawing tool shows the "move" cursor, as the Select tool does.
+NOTE: Why: in this build you can already grab and move a shape that way, but the pointer stays a crosshair, so nothing tells you a press will move the shape instead of drawing a new one.
 PASS bookmark goes to the page box's page (p5; p7 while p6's bottom is still on screen; saved outline points at p5/p7)
 PASS Tools panel stops at its list width (edge dragged to 215 stops at ~240; 40 px past stays open; hovered row's pin inside)
 PASS Tools panel closes when dragged far past (fades, "Let go to close the panel", closes on release) on X11 and Wayland
