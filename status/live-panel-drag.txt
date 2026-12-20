@@ -1,12 +1,21 @@
-STATUS: WORKING
-HEAD: craft-libs claude/live-panel-drag 3bdf6161c
-QUESTION: none
-NOTE: v3 real-use QA (packaged build, ffmpeg frame checks) found and fixed: tool-strip flicker, edge/spot-boundary jiggle swaps, a measuring run wiping the held spot, a spot zone union holding over a panel middle, one-frame home flash as the pointer leaves the window and on release outside it. Tests added where the test area can reproduce them. Rebuilding; then X11/Wayland, light/dark, 1-3 panels.
-NOTE: Not in the PR: the PdfCraft tool-strip fix (host reads DockAreaOutput::previewed; local test-build change, PR text says hosts should) and #9729 (ported into the test branch only: group.rs conflicts resolved there, its test file not carried). egui's request_discard warning never shows mid-drag; PdfCraft shows it after any layout change, drag or not (opening Comments, theme switch). The preview-change frame takes a 2nd pass. Esc bug: status/live-panel-drag-esc-bug.md.
+STATUS: DONE
+HEAD: craft-libs claude/live-panel-drag f499bfa1b
+QUESTION: Leave the rare one-frame pickup flash (app already used egui's 2 passes that frame) to a host fix (PdfCraft max_passes 3), or block on it? Recommended: leave it, note in PR (done).
+NOTE: v3 test build on claude/test-build-live-panel-drag (cbd5fd15e), sha256 68e1419fcd81641eb28f0ab585e7ddb34e6bbdc009747c56b8cabd3236044879. Esc: no dock bug (tests never let Escape up; the manual Xvfb run had no window focus, so no key reached the app) - status/live-panel-drag-esc-bug.md. Drop on Comments' middle floats with the option off too (All tools shares no column).
+NOTE: Real use found 8 problems, all fixed with tests where the test area reproduces them (2 checked in the real window only). Could NOT check: real GPU (software rendering only), KDE/GNOME/Mutter (weston only), Windows/macOS, a screen reader, 3 PdfCraft rail panels at once (PdfCraft shows one; above/below and tab-join drops covered by tests only).
 PASS cargo fmt --check
-PASS cargo clippy -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings (at f63ac51c6; ui-contract unchanged since v1, clean then)
-PASS cargo test -p craft-ui-panels (629: 628 existing unchanged + model chaos test, 10,000 seeded runs)
-PASS cargo test -p craft-ui-patterns (1221: 1198 existing unchanged + 23 new incl. 6 chaos runs)
-PASS cargo test -p craft-ui-contract it: same as unchanged main (1609 pass; body::nesting::sixteen_nested_containers_show_on_a_440_kib_stack_on_linux overflows its stack on main too) - run at v1, no ui-contract change since
-PASS long chaos run, CRAFT_LIVE_CHAOS_DRAGS=400 (2,400 drags through the area) - run at v1
-PASS real window v2, X11 (Xvfb) and Wayland (weston nested), light and dark, packaged binary: lift by title, preview beside Comments (no overlap), exact release, back to the left, Esc restores; screenshots in status/live-panel-drag/
+PASS cargo clippy -p craft-ui-contract -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings
+PASS cargo test -p craft-ui-panels (630)
+PASS cargo test -p craft-ui-patterns (1229: 1198 existing unchanged + 31 new)
+PASS cargo test -p craft-ui-contract it, same as unchanged main (1609; body::nesting::sixteen_nested_containers_show_on_a_440_kib_stack_on_linux overflows its stack on main too, skipped)
+PASS chaos CRAFT_LIVE_CHAOS_DRAGS=315 on final code (1,890 drags; every Escape must end its drag)
+PASS real use, X11 light+dark, Wayland light+dark, packaged v3 (xdotool, ffmpeg 30 fps, every frame scripted-checked for one-frame flicker and for change while still; pixel compares): Esc while held, 6 situations x2 each, layout always restored - 96 of 96 checks
+PASS real use, X11+Wayland light+dark: drop beside Comments, onto Comments' middle (floats, as option off), float over page; slow and fast, x2 each; preview == release pixel for pixel (Wayland: only the drawn pointer differs) - 192 checks, 0 FAIL
+PASS real use: dragged straight back right after each drop - X11 identical; Wayland same panels in place, page zoom and left-column width differ (page refits; a new dock takes the standard width, as option off)
+PASS real use X11: focus moved to another window while held x3, layout restored
+PASS real use X11+Wayland: pointer shaken across a spot's edge then held, settles on one layout, release == held
+PASS real use X11+Wayland: five quick drags there and back, no flicker, ends where it began
+PASS real use X11: release off the window floats where it last showed lifted, no flash (Wayland: weston gives no pointer outside, so the edge drop shown is made)
+FAIL (rare, known) real use: one-frame closed-up flash at pickup when the frame already used egui's two passes - seen once in ~200 pickups (X11 dark); host remedy: allow 3 passes
+PASS real use: double-click on the title folds the panel to its title and back (dock's own behavior, no live pass runs)
+NOTE (PdfCraft, not this PR): tool strip covers the upper left band while a panel is lifted; with Comments docked left of the page the strip stands over Comments' header.
