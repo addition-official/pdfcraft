@@ -6230,6 +6230,28 @@ fn comment_summary_follows_a_group_chain_a_bounded_number_of_steps() {
     assert!(!text.contains("LOOP"), "{text}");
 }
 
+/// An ink drawing lists its strokes (`/InkList`) so the viewer can press on them: the same when the file is read and
+/// after an edit refreshes the list from the object graph. A stroke's odd last number is dropped; other comments have
+/// none.
+#[test]
+fn ink_strokes_are_listed_when_opened_and_after_an_edit() {
+    let bytes = pdf_with_annots(&[
+        b"<< /Type /Annot /Subtype /Ink /Rect [10 10 90 90] /InkList [[10 10 50 90] [60 60 70 70 80]] >>",
+        b"<< /Type /Annot /Subtype /Square /Rect [100 100 150 150] >>",
+    ]);
+    let mut s = Session::new().with_clock(|| 1_700_000_000);
+    let id = s.open("ink.pdf", None, Arc::new(bytes), None).unwrap();
+    let strokes = |s: &Session, subtype: &str| {
+        s.get(id).unwrap().info.annotations.iter().find(|a| a.subtype == subtype).map(|a| a.strokes.clone()).expect("listed")
+    };
+    let expected = vec![vec![[10.0, 10.0], [50.0, 90.0]], vec![[60.0, 60.0], [70.0, 70.0]]];
+    assert_eq!(strokes(&s, "Ink"), expected, "read from the file");
+    assert!(strokes(&s, "Square").is_empty());
+    s.apply(id, Edit::SetAnnotationContents { page: 0, index: 1, text: "Edited".into() }).unwrap();
+    assert_eq!(strokes(&s, "Ink"), expected, "after an edit");
+    assert!(strokes(&s, "Square").is_empty());
+}
+
 /// Deleting a group's primary removes the subordinate's `/IRT` in the same edit, as Acrobat does:
 /// the subordinate lists as a comment of its own and keeps `/RT /Group`. One undo puts the group
 /// back, `/IRT` included.
@@ -10710,6 +10732,59 @@ fn xfa_scripts_initialize_calculate_validate_toggle_and_add_rows() {
     assert_eq!(d2.form.iter().find(|f| f.name == "grand").unwrap().value, vec!["10".to_string()]);
     assert_eq!(d2.form.iter().find(|f| f.name == "qty").unwrap().value, vec!["500".to_string()]);
     assert!(!d2.dirty);
+}
+
+#[test]
+fn xfa_inactive_containers_skip_events_until_reactivated() {
+    let template = pdfcraft_xfa::fixtures::scripted_template()
+        .replace(r#"? "visible" : "hidden";"#, r#"? "visible" : "inactive";"#)
+        .replace(
+            r#"<subform name="details" layout="tb" presence="hidden">"#,
+            r#"<field name="hiddenControl" presence="hidden"><ui><textEdit/></ui>
+               <calculate><script contentType="application/x-javascript">console.println("hidden calculation"); 1</script></calculate></field>
+            <subform presence="inactive">
+              <event activity="initialize"><script contentType="application/x-javascript">console.println("unnamed inactive initialize");</script></event>
+              <subform><event activity="initialize"><script contentType="application/x-javascript">console.println("unnamed descendant initialize");</script></event></subform>
+              <field name="inactiveChild"><ui><textEdit/></ui><calculate><script contentType="application/x-javascript">console.println("unnamed inactive calculation"); 1</script></calculate></field>
+            </subform>
+            <subform name="details" layout="tb" presence="inactive">
+              <event activity="initialize"><script contentType="application/x-javascript">console.println("inactive container initialize");</script></event>"#,
+        )
+        .replace(
+            r#"<value><text>Note</text></value></caption></field>"#,
+            r#"<value><text>Note</text></value></caption>
+              <event activity="initialize"><script contentType="application/x-javascript">console.println("inactive field initialize");</script></event>
+              <calculate><script contentType="application/x-javascript">console.println("details calculation"); qty.rawValue * 2</script></calculate>
+              <event activity="change"><script contentType="application/x-javascript">xfa.form.form.page1.details.presence = "inactive";</script></event>
+              <event activity="change"><script contentType="application/x-javascript">console.println("late details change");</script></event>
+              <event activity="exit"><script contentType="application/x-javascript">console.println("details exit");</script></event>
+              <validate><script contentType="application/x-javascript">console.println("details validate"); false</script><message><text name="scriptTest">Inactive details must not validate</text></message></validate>
+            </field>"#,
+        );
+    let mut s = Session::new();
+    let id = s.open("activity.pdf", None, Arc::new(pdfcraft_xfa::fixtures::shell(&template)), None).unwrap();
+    let open = s.take_js_output(id);
+    assert!(open.console.iter().any(|line| line.contains("hidden calculation")), "hidden fields still calculate: {open:?}");
+    assert!(
+        !open.console.iter().any(|line| line.contains("inactive") || line.contains("unnamed descendant") || line.contains("details calculation")),
+        "{open:?}"
+    );
+
+    s.apply(id, Edit::SetFieldValue { name: "more".into(), value: FieldValue::Check(true) }).unwrap();
+    let activated = s.take_js_output(id);
+    assert!(activated.console.iter().any(|line| line.contains("details calculation")), "{activated:?}");
+    assert_eq!(s.get(id).unwrap().form.iter().find(|f| f.name == "note").unwrap().value, ["4"]);
+
+    // The first change handler makes its container inactive. The other change handler, exit,
+    // validation and calculation must observe that new state, retaining the typed data.
+    s.apply(id, Edit::SetFieldValue { name: "note".into(), value: FieldValue::Text("manual".into()) }).unwrap();
+    let deactivated = s.take_js_output(id);
+    assert!(!deactivated.console.iter().any(|line| line.contains("details")), "{deactivated:?}");
+    assert!(!deactivated.alerts.iter().any(|a| a.text.contains("Inactive details")), "{deactivated:?}");
+    let doc = s.get(id).unwrap();
+    assert!(!doc.form.iter().any(|f| f.name == "note"));
+    let data = pdfcraft_xfa::data_of(&doc.editor.as_ref().unwrap().cos).unwrap();
+    assert_eq!(data.text_at(&pdfcraft_xfa::som_to_path("form[0].page1[0].details[0].note[0]")), Some("manual"));
 }
 
 /// An XFA button's click returns only what the click produced. The alerts and errors of the

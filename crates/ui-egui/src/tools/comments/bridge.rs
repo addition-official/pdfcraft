@@ -285,6 +285,12 @@ pub(super) fn marked(map: &PageMap<'_>, a: &Annotation, members: &[&Annotation],
     } else {
         Vec::new()
     };
+    // An ink drawing is pressed on by its strokes, as it is drawn.
+    let strokes = if matches!(kind, AnnotationKind::Ink | AnnotationKind::FreehandHighlight) {
+        a.strokes.iter().map(|s| s.iter().map(|p| doc(*p)).collect()).collect()
+    } else {
+        Vec::new()
+    };
     let drawn_signature = a.fill_sign && a.subtype == "Ink" && rect.height() > 0.0;
     let measured = matches!(a.subtype.as_str(), "Line" | "PolyLine" | "Polygon") && a.intent.as_deref().is_some_and(|i| i.ends_with("Dimension"));
     let handle_rule = if measured {
@@ -300,7 +306,7 @@ pub(super) fn marked(map: &PageMap<'_>, a: &Annotation, members: &[&Annotation],
         kind,
         rect,
         points,
-        strokes: Vec::new(),
+        strokes,
         color: a.color.map_or([255, 240, 0], rgb8),
         opacity: 1.0,
         stroke_width: 1.0,
