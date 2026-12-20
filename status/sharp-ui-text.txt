@@ -1,8 +1,8 @@
-STATUS: WORKING
+STATUS: DONE
 HEAD: pdfcraft claude/sharp-ui-text 0ee88f27e
 QUESTION: none
-NOTE: Full visual QA of the packaged v1 and v2 builds vs main (Xvfb and weston; light and dark; 100, 125 and 200 %; every screen; shimmer while scrolling and resizing) in progress. Results below are from the earlier pass.
-NOTE: Split: egui gets only the missing opt-in (default unchanged). Binning off and the per-mode curve stay in the app, because moving them into egui's fork defaults would be a permanent fork-only divergence that changes every snapshot, and the mode choice is the app's/craft-libs'. Looks: v2 is crisper but lighter, with a ~0.5 px lower x-height (like FreeType slight); at 125% v1 and v2 match. Not run: real KDE/GNOME, Windows, macOS; full egui workspace tests; PdfCraft tests/clippy on the v2 test branch.
+NOTE: Recommend v1 (claude/sharp-ui-text, PR text status/sharp-ui-text-pr.md): in the full visual QA of the packaged build it looks better than main at 100% and is the same as main at 125% and 200%, with nothing worse. v2 (autohinter) is NOT recommended as is: crisper stems, but lighter text, a ~0.5 px lower x-height and looser-looking letter spacing, worst in dark mode and grey hint text. It stays opt-in: egui addition-official/egui claude/ui-text-autohint 3f027d42 (PR text status/sharp-ui-text-egui-pr.md) and the test-only PdfCraft branch claude/sharp-ui-text-autohint aff9df65.
+NOTE: Split: egui gets only the opt-in hinter (default unchanged). Binning off and the per-mode curve stay in the app: as fork defaults they would be a permanent divergence that changes every snapshot, and the mode choice is the app's/craft-libs'. Could NOT check: a real GPU (all runs use software rendering), real KDE/GNOME and their own font settings (hinting style, subpixel RGB), Windows, macOS, touchpad (fractional) scrolling.
 PASS cargo fmt --check (pdfcraft)
 PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
 PASS cargo test -p pdfcraft-ui-egui (667 unit, 1878 integration, others)
@@ -13,22 +13,36 @@ PASS egui: cargo fmt --check -p epaint -p egui
 PASS egui: cargo clippy -p epaint -p egui --all-targets --features epaint/default_fonts -- -D warnings
 PASS egui: cargo test -p epaint --features default_fonts (154 unit + integration + doc)
 PASS packaged v1 and v2 binaries start and measure the same as their branch builds
+NOTE-ONLY not run: PdfCraft tests/clippy on the v2 test branch; the full egui workspace test suite
+
+Visual QA (packaged v1 and v2 vs main, all three side by side; review PDF with 6 pages, 15 comments, bookmarks):
+Screens per run: Welcome + toast, File menu, tooltip, Preferences, Comments panel, Bookmarks panel, Page thumbnails, About, Keyboard shortcuts, command palette; the page box and zoom field in every document screen.
+PASS v1 Xvfb light 100% all screens (crisper; nothing worse)
+PASS v1 Xvfb dark 100% all screens (crisper; nothing worse)
+PASS v1 Xvfb light 125% all screens (same as main to the eye)
+PASS v1 Xvfb dark 125% all screens (same as main to the eye)
+PASS v1 Xvfb light 200% all screens (no visible difference)
+PASS v1 Xvfb dark 200% all screens (no visible difference)
+PASS v1 weston (Wayland) Welcome + Comments, light/dark, 100/125/200%: identical to Xvfb except the relative timestamps ("12 h ago" vs "13 h ago")
+FAIL v2 Xvfb light 100%: lighter text, lower x-height, looser-looking spacing (comments, menus, search hint)
+FAIL v2 Xvfb dark 100%: noticeably thin text (palette, comments, Preferences)
+PASS v2 Xvfb light/dark 125%: same as v1 to the eye
+PASS v2 Xvfb light/dark 200%: no visible difference
+PASS v2 weston = Xvfb (same exception as v1)
+PASS no clipped text introduced (all three builds clip the "%" in the zoom field "77.45%" the same way: pre-existing, not from this change)
+PASS tooltips, toast, bold headings, 11 px captions, page box numbers: no regression in v1
+PASS shimmer while resizing the window by 1 px steps (12 frames, 100% and 125%): text moves whole pixels and is identical frame to frame (max difference 1/255) in main, v1 and v2
+PASS shimmer while scrolling the comment list (mouse wheel, 100% and 125%): same result in main, v1 and v2
 
 Measurements: Welcome page, "Organize pages" label, Inter 13 px, 100 % (stem_solid / yedge / mass)
                  Light                 Dark
 main             0.495 / 0.373 / 306   0.745 / 0.402 / 387
 v1               0.674 / 0.371 / 340   0.849 / 0.402 / 380
 v2 (autohinter)  0.753 / 0.402 / 299   0.918 / 0.439 / 333
-X11 (Xvfb) and Wayland (weston 13) identical for all three.
 11 px captions (stem_solid): light 0.241 / 0.504 / 0.516, dark 0.690 / 0.774 / 0.772 (main / v1 / v2)
-125 % label column: light 0.731 / 0.570 / 0.575, dark 0.944 / 0.953 / 0.946
+Binning on vs off by scale (light at Gamma(0.75)): 100% 0.41 -> 0.50 and 110% 0.46 -> 0.58 (gain); 125% 0.73 -> 0.57 for 13 px but 0.35 -> 0.53 for 11 px captions (mixed); 150%/175% level. Decision: off everywhere (as #76).
 
-Binning on vs off by scale (v1 decision, light at Gamma(0.75)):
-100%: light 0.41 -> 0.50, dark 0.79 -> 0.86 (gain); 110%: 0.46 -> 0.58, 0.81 -> 0.92 (gain)
-125%: light 0.73 -> 0.57 (loss), dark 0.94 -> 0.95; 11 px captions light 0.35 -> 0.53 (gain)
-150%/175%: level. Decision: off everywhere (as #76).
-
-Crops (4x nearest): status/sharp-ui-text/0*.png (main vs v1), v2-0*.png (main vs v1 vs v2)
+Crops (4x/3x nearest): status/sharp-ui-text/0*.png (main vs v1), v2-0*.png (main vs v1 vs v2), qa-*.png (QA pass: main / v1 / v2 top to bottom or left to right)
 Test builds on claude/test-build-sharp-text:
 pdfcraft-sharp-text-v1.tar.xz sha256 ef969efe5697286cea62b218bed89025175ae35b94a42dcc9146477dbb605b05
 pdfcraft-sharp-text-v2.tar.xz sha256 23788f76a5c0ce6d4e968033592636371386942ab350d1d61e52f3166e23594b
