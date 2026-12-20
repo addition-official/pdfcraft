@@ -1,13 +1,13 @@
-STATUS: WORKING
-HEAD: pdfcraft claude/comment-drag-one-copy 663b0b682
+STATUS: DONE
+HEAD: pdfcraft claude/comment-drag-one-copy 9aa56f0eb
 QUESTION: none
-NOTE: Working on v3: resize redrawn at its real look (not a stretched picture), sharp moved copy, cursors, look checks at 100% and 200% on plain and busy pages. Lines below are v2 results.
-NOTE: Item 3 is upstream behaviour, unchanged here: on main, after drawing with Rectangle the tool stays on (Keep tool selected off; only notes/text boxes hand back to Select), a press-and-drag inside the rectangle draws a second one, and with Line on, pressing a line's end draws a new line; a selected comment's handles do resize under a drawing tool.
+NOTE: v3: a moved/resized/reshaped comment is now rendered as itself at its new geometry (one-page copy edited by the same code as the edit), on the page's pixel grid; mid-drag matched the redrawn page pixel for pixel in all 56 look captures (14 cases x plain/busy x 100/200%, status/comment-drag/v3-*.png). Cursor fixed here in tool.rs (a few lines): main and v2 showed the move/resize cursor on hover but the plain arrow during a drag.
+NOTE: Test build pdfcraft-comment-drag-v3.tar.xz on claude/test-build-comment-drag, sha256 874fd71d5c21fb7e74b05eaea70f5fe9e260bc610510e0ea6962d2ba2e760452. Ink wasn't dragged in the window (the tool can't select ink by clicking, on main too); it is covered by the resize test. Overlap with #8182 is now a few lines in signature_drag.rs.
 PASS cargo fmt --check
-PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings (also --all-targets); render and engine unchanged since v1, clippy passed there
-PASS cargo test -p pdfcraft-ui-egui (666 unit + 1879 integration, 0 failed, 9 ignored as on main)
-PASS cargo test -p pdfcraft-render and -p pdfcraft-engine (v1 run; unchanged since)
-PASS new timing test fails on v1 code and passes on v2; earlier new tests fail on main and pass
-PASS cargo xtask parity (re-run on v2), cargo xtask layers (v1 run; no crate dependencies changed since)
-PASS real window, 60 fps recordings, main vs packaged v2: rectangle move, quick grab, text box move, resize under the Rectangle tool, line end: v2 never shows the comment twice or its frame at the old place
-PASS packaged v2 binary tested from the tarball
+PASS cargo clippy -p pdfcraft-engine -p pdfcraft-ui-egui -- -D warnings (also --all-targets for ui-egui); render unchanged since its earlier pass
+PASS cargo test -p pdfcraft-engine (1019+60+9, 4 ignored)
+PASS cargo test -p pdfcraft-ui-egui (666 unit + 1881 integration, 9 ignored as on main)
+PASS new tests: stroke kept while resizing fails on v2 code; drag cursor fails on v2/main code; both pass on v3
+PASS cargo xtask parity, cargo xtask layers
+PASS looks in the window: 56/56 mid-drag crops identical to the redrawn page (also packaged build, busy 200%)
+PASS duplicates in the window (60 fps, packaged v3): no double, no frame at the old place after release
