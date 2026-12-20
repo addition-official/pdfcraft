@@ -1,7 +1,7 @@
 STATUS: WORKING
-HEAD: craft-libs claude/live-panel-drag 26a85d2be
+HEAD: craft-libs claude/live-panel-drag d6b888178
 QUESTION: none
-NOTE: v3 in progress. Esc: not a dock bug (the tests never let Escape up; manual Xvfb run had no window focus), see status/live-panel-drag-esc-bug.md; tests fixed and added. Drop on the middle of Comments floats with the option off too (All tools may share no column). Real-use QA found a flicker: held just past the drag threshold near the left edge, the preview and the lifted look alternate (tool strip feedback); fixing now.
+NOTE: v3 in progress. Real-use QA found and fixed (with failing-first tests): (1) layout flicker when held near a spot a host window (PdfCraft tool strip) moves over; (2) layout swapping every frame when the pointer shakes on a spot edge (now held within a theme size). Esc: no dock bug (see esc-bug.md). Rebuilding the test build, then the full real-use pass on X11/Wayland, light/dark.
 NOTE: Not in the PR: the PdfCraft tool-strip fix (host reads DockAreaOutput::previewed; local test-build change, PR text says hosts should) and #9729 (ported into the test branch only: group.rs conflicts resolved there, its test file not carried). egui's request_discard warning never shows mid-drag; PdfCraft shows it after any layout change, drag or not (opening Comments, theme switch). The preview-change frame takes a 2nd pass. Esc bug: status/live-panel-drag-esc-bug.md.
 PASS cargo fmt --check
 PASS cargo clippy -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings (at f63ac51c6; ui-contract unchanged since v1, clean then)
