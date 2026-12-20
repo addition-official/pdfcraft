@@ -14,7 +14,7 @@ workspace = true
 pdfcraft-ui-egui = { workspace = true }
 # The framework, through its facade (contract head): host, platform, automation, pages and quit,
 # and the UI runtime and window policy the window is installed with.
-craft = { workspace = true, features = ["platform", "automation", "automation-agents", "control-agents", "pages", "quit", "ui", "window"] }
+craft = { workspace = true, features = ["platform", "automation", "automation-agents", "control-agents", "pages", "quit", "ui", "window", "ui-frame-shadow"] }
 # Shared nightly-v1 profile isolation, launch protocol, and security fence.
 craft-nightly = { workspace = true }
 # `build_info`: the version and compile-time build label for `--version` and the log.
