@@ -1,4 +1,4 @@
 STATUS: WORKING
-HEAD: addition-official/pdfcraft personal/pdfcraft (not yet pushed)
+HEAD: addition-official/pdfcraft personal/pdfcraft 68af46944
 QUESTION: none
-NOTE: Starting: finding the newest release tag and collecting the included branches.
+NOTE: Base v0.23.2 (newest release). All fixes ported (dock-drag-closes and the shadow hand-ported to v0.23.2's older craft-libs/egui/winit). Actions run started: https://github.com/addition-official/pdfcraft/actions/runs/50567214775 . Now: own packaged build, then real-window checks.
