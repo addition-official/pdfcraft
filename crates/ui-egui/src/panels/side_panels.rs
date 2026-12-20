@@ -150,12 +150,14 @@ impl From<LeftPanel> for PanelId {
     }
 }
 
-/// What may happen to `panel`. Tools and the toolbar never collapse to icons and never share their column; the page
-/// area is protected; every other panel may close.
+/// What may happen to `panel`. Tools and the toolbar never collapse to icons and never share their column; the Tools
+/// panel closes when its column's inner edge is dragged well past its least width and let go; the page area is
+/// protected; every other panel may close.
 fn permissions(panel: &PanelId) -> Permissions {
     match panel {
         PanelId::Document => Permissions::PROTECTED,
-        PanelId::Tools | PanelId::Toolbar => Permissions::ALL.collapses(false).shares_column(false),
+        PanelId::Tools => Permissions::ALL.collapses(false).shares_column(false).drag_closes(true),
+        PanelId::Toolbar => Permissions::ALL.collapses(false).shares_column(false),
         _ => Permissions::ALL,
     }
 }
