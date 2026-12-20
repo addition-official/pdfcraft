@@ -1,7 +1,7 @@
 STATUS: WORKING
 HEAD: pdfcraft claude/comment-drag-one-copy 9aa56f0eb
 QUESTION: none
-NOTE: Working on the combined test build (this fix + claude/tool-back-to-select) on claude/test-combined-1. Lines below are v3 results.
+NOTE: Working on v4: the comment and its frame jumping during a drag on a fast machine (cause, fix, every-frame test, frame-by-frame recordings); the combined build will be made from v4. Lines below are v3 results.
 NOTE: Test build pdfcraft-comment-drag-v3.tar.xz on claude/test-build-comment-drag, sha256 874fd71d5c21fb7e74b05eaea70f5fe9e260bc610510e0ea6962d2ba2e760452. Ink wasn't dragged in the window (the tool can't select ink by clicking, on main too); it is covered by the resize test. Overlap with #8182 is now a few lines in signature_drag.rs.
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-engine -p pdfcraft-ui-egui -- -D warnings (also --all-targets for ui-egui); render unchanged since its earlier pass
