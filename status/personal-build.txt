@@ -1,11 +1,15 @@
-STATUS: WORKING
-HEAD: addition-official/pdfcraft personal/pdfcraft 68af46944
-QUESTION: none
-NOTE: Built, tested in real windows, tarball pushed (claude/test-build-personal). Actions run 1 PASSED: https://github.com/addition-official/pdfcraft/actions/runs/50567214775 (artifact pdfcraft-personal-linux-x86_64). Finishing: PERSONAL.md commit + last checks.
-PASS bookmark goes to the page box's page (p5; and p7 with p6's bottom still on screen; saved outline points at p5/p7)
-PASS Tools panel stops at its list width (edge dragged to 215 stops at ~240; 40 px past stays open; pin inside)
-PASS Tools panel closes when dragged far past (faded + "Let go to close the panel", closes on release) - X11 and Wayland
-PASS titled header drag (Bookmarks dragged by empty header room -> ghost -> floating window)
-PASS drawing tool hands back to Select (rectangle -> quick_tool select; next drag selects text / moves shape)
-PASS Wayland rounded corners + soft shadow ("window shadow: attached"); maximized square, edge to edge; restore brings them back; title bar move works
-PASS basics: open, wheel scroll, zoom (Ctrl+=, 300%), comment add, save, quit, reopen (rectangle and bookmarks kept)
+STATUS: DONE
+HEAD: addition-official/pdfcraft personal/pdfcraft fdce5102d
+QUESTION: Add the ready pinned-cursor fix (branch claude/personal-pinned-cursor) to the next personal build? Recommended: yes.
+NOTE: Base v0.23.2 + all approved fixes; Actions run PASSED: https://github.com/addition-official/pdfcraft/actions/runs/50576312510 (artifact pdfcraft-personal-linux-x86_64). Tested tarball: claude/test-build-personal pdfcraft-personal-1.tar.xz sha256 94da49e7aacd026e7da9e778eb5b15b6bec1d2d82c600950f613986276c33b05 (built from 68af46944; fdce5102d adds only PERSONAL.md and formatting).
+PASS bookmark goes to the page box's page (p5; p7 while p6's bottom is still on screen; saved outline points at p5/p7)
+PASS Tools panel stops at its list width (edge dragged to 215 stops at ~240; 40 px past stays open; hovered row's pin inside)
+PASS Tools panel closes when dragged far past (fades, "Let go to close the panel", closes on release) on X11 and Wayland
+PASS titled header drag (Bookmarks dragged by its empty header room -> ghost -> floating panel window)
+PASS drawing tool hands back to Select (rectangle drawn -> quick_tool select, toolbar shows Select; next drag selects text)
+PASS Wayland (weston in Xvfb): rounded corners + soft shadow ("window shadow: attached"); maximized square edge to edge, no band; restore brings them back; title bar move works
+PASS basics: open, wheel scroll, zoom (Ctrl+= to 300%), add comment, save, quit, reopen (comment and bookmarks kept)
+PASS craft-libs ported tests: 13 dock edge-close, titled-header drag, craft-window shadow 23
+PASS clippy -D warnings on pdfcraft and pdfcraft-ui-egui; cargo fmt
+FAIL 3 ported PdfCraft UI tests on this base (explained in PERSONAL.md "Known gaps"): pinned-tool hover cursor (fix ready on claude/personal-pinned-cursor), hand-back screen-reader announcement (not fixed), tools-min-width test vs the also-included drag-to-close (expected)
+NOT CHECKED: real GPU (software rendering only), KDE Plasma itself (weston stood in), the AppImage (built and passed on Actions, not run here), Windows/macOS.
