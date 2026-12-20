@@ -15,12 +15,14 @@ Fixes #9534.
 - The comment is drawn where it goes from a picture of its own laid over the page raster. That raster still shows the comment where it was until the page is drawn again with the edit. Rendering the whole page without the comment for every drag would cost a whole page's render on a heavy plan, so nothing covered the original.
 - A resize or reshape had no picture at all, only the frame.
 - The moved picture was rendered in the background and arrived some frames after the pointer, while the frame was drawn from the current pointer. On a fast screen the comment and its frame drifted apart and caught up, which read as jumping or as two or three copies.
+- When the same comment was dragged again before its page was drawn again, the page's redraw for the drag before could land in the middle of the new drag (on a fast machine it usually did). The preview then counted as done and was made afresh, and until the page under the comment's new place was rendered nothing covered it: the comment showed at the earlier drag's place, away from the pointer and its frame.
+- After the page had caught up, the next drag of the comment waited for the page under it to be rendered again, so for a moment only its frame moved.
 - The selection overlay drew the frame from the document, which keeps the old position until the released edit is applied (several frames on a heavy page).
 - During a drag, the comments tool's cursor fell through to the default arrow.
 
 **What changed.**
 
-- `Document::page_without_comment` (engine): a renderer of the displayed page with only that comment hidden, through the existing `RenderConfig::annotations` override. Nothing is copied or written out.
+- `Document::page_without_comment` (engine): a renderer of the displayed page with only that comment hidden, through the existing `RenderConfig::annotations` override, on a worker or in the caller's thread. Nothing is copied or written out.
 - `pdfcraft_render::annotation_object`: the comment's object number as the renderer reads the displayed bytes, checked against its subtype and `/Rect`. A repaired file's objects can be numbered differently in the editing copy, which would hide the wrong comment.
 - `Document::comment_shape` and `CommentShape` (engine): the comment alone in a one-page copy, made once per drag. It is moved, resized or reshaped there by the same `pdfcraft_annot` functions the edit uses (`move_annotation`, `set_rect`, `set_points`) and written out in a few kilobytes.
 - `canvas/comment_cover.rs` (new): two pictures over the page while a comment is changed, kept until the page raster shows the edit:
@@ -28,6 +30,7 @@ Fixes #9534.
   - the comment as it is going to be, rendered in the same frame from the same change the frame is drawn from (under a millisecond for one comment here). It therefore never lags the pointer or its frame.
   - Both are on the page raster's own pixel grid. They are shown together or not at all, so the comment never shows twice and never vanishes.
   - Each changed comment keeps its own preview until its page is drawn again: also while another comment is dragged, when the same one is dragged again, and when it is dragged off the page.
+  - Each place an applied change puts the comment at gets its own tile of the page under it, asked for as soon as the change is applied. The page view swaps in its redraws on its own, so the tile for the place the shown page picture has the comment at is laid there; if it isn't in yet, it is rendered in that frame. A preview isn't done while its comment is being changed again, and when it is done it keeps the tile of where the comment now is, so the next drag is covered from its first frame.
   - It works under every comment tool and stays through a release before the page under the box is in.
 - `signature_drag.rs`: only a hook so it doesn't also draw a comment the preview draws (stamps keep their own layers).
 - Comments overlay and tool:
@@ -56,6 +59,9 @@ Not changed, upstream behaviour: after drawing with the Rectangle (or Line) tool
 - `a_comment_dragged_again_before_its_page_is_drawn_shows_once` (new): the same comment dragged a second time before the page is drawn again.
 - `a_comment_dragged_off_the_page_is_not_shown_where_it_was` (new).
 - `a_corner_dragged_across_the_comment_never_shows_the_old_size` (new): a corner pulled past the opposite one.
+- `a_comment_dragged_again_and_again_shows_once_wherever_the_page_renders_land` (new): one comment dragged ten times in a row, every third time by its bottom-middle handle, with pauses of 0 to 8 frames, while the page's redraws land one per frame, every 2, 3, 5 or 7 frames, never, or all at each release. In every frame the comment is once where the pointer put it, with its handles there and none at an earlier place.
+- `a_comment_taken_again_right_after_its_page_is_drawn_follows_from_the_first_frame` (new): on a page whose tiles take many frames, a comment moved, its page drawn again, and dragged again at once follows the pointer from the first frame.
+- `a_handle_or_the_body_pressed_does_what_its_cursor_says` (new): over each of the eight handles of a selected rectangle and over its body, the cursor shown and what a press-and-drag there does agree (that edge or corner resized, or the whole moved), also right after a move before the page is drawn again.
 - `escape_or_undo_during_a_drag_leaves_the_comment_once_where_it_was` (new): Esc mid-drag, and Ctrl+Z right after release.
 - `a_moved_comment_is_drawn_where_it_goes_before_release` and `an_upright_comment_on_a_turned_page_is_drawn_where_it_goes_before_release` (changed): both asserted the bug ("the page still shows it where it was"); they now assert the opposite. Their fixture is a repaired file, which caught the object-number mismatch above. The second covers a NoRotate comment on a `/Rotate 90` page.
 
@@ -67,13 +73,14 @@ Each new or changed test fails on `main` or on an earlier version of this branch
   - `cargo fmt --check`;
   - `cargo clippy -p pdfcraft-engine -p pdfcraft-ui-egui -- -D warnings`, and `-p pdfcraft-ui-egui --all-targets`;
   - `cargo test -p pdfcraft-engine` (1019, 60 and 9 passed, 4 ignored);
-  - `cargo test -p pdfcraft-ui-egui` (666 unit and 1887 integration passed, 9 ignored as on `main`);
+  - `cargo test -p pdfcraft-ui-egui` (666 unit and 1890 integration passed, 9 ignored as on `main`);
   - `cargo xtask parity`; `cargo xtask layers`.
   - `pdfcraft-render` was last changed on an earlier version of this branch; its clippy and tests passed then.
 - In the app (the packaged test build, a debug build at opt-level 1, on a virtual display with software rendering, under X11 and under a nested Wayland compositor):
   - Recorded at 60 frames a second and checked frame by frame for the comment away from its frame, at its old place, doubled, or behind the pointer: a rectangle moved fast, slowly and in small jiggles, and resized slowly and fast, on a plain and a busy page, at 100% and 200%, in the light and dark themes (40 recordings, 14,400 frames), and on a page of 150,000 curves. No problem frame.
   - Tried to break it: Esc mid-drag, the window losing focus while the button is held, double-clicks, Ctrl+Z right after release, releasing outside the window, and two drags back to back before the page was drawn again. No double, no jump back.
   - Looks: rectangle moved and resized from each corner and side, an oval resized, a line's and an arrow's end dragged, a text box moved, on a plain and a busy page at 100% and 200%. Each was captured mid-drag (pointer held still) and again once the page is drawn again: in all 52 captures the crop mid-drag is identical to the one after, pixel for pixel.
+  - Repeated drags, on the final code (a test build of this branch merged with an unrelated pending tool change): one rectangle dragged ten times in a row, fast or slowly (drags of 0.2 to 2.4 seconds), with pauses of 0.2, 0.5, 1, 1.5 and 3 seconds, on a plain, a busy and a 150,000-curve page, under X11 (45 recordings) and under the nested Wayland compositor (9), plus the earlier fast, slow, jiggle and resize matrix and the break-it set again (29): 83 recordings, 107,760 frames, no problem frame. Before these fixes the same slow repeated drags on the busy page showed the rectangle at an earlier drag's place while its frame followed the pointer, in 2 of 6 runs under X11 and 2 of 3 under Wayland, and a resize by the bottom handle right after a move showed the frame growing while the rectangle kept its size; with them, never.
 - Not run or not checked: `cargo xtask ci`, `cargo xtask wasm`, other crates' tests, other platforms, a real GPU, a KDE or other real Wayland desktop, HiDPI screens. Ink was not dragged in the app: the comments tool can't take ink by its line (see the PLAN note in `bridge.rs`), so it is only resized in the tests.
 
 ## Accessibility
