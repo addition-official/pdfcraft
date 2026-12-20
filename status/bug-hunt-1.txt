@@ -1,4 +1,8 @@
-STATUS: WORKING
-HEAD: storytold/pdfcraft main (fetching)
-QUESTION: none
-NOTE: Building PdfCraft from newest main and using it in a real window to find bugs. Report-only job.
+STATUS: DONE
+HEAD: storytold/pdfcraft main cb2f9c45cb92943e2512a2f056aaf4b7e8e19182
+QUESTION: Issues could not be searched from this session (API limited to the fork); recommend the manager search storytold/pdfcraft issues for findings 1, 2, 3 before picking a fix. My pick for the next fix: finding 3 (form drop-down keyboard) or 2 (unposted note discarded).
+NOTE: Report in status/bug-hunt-1-report.md, pictures in status/bug-hunt-1/. 15 findings; the worst are settings lost on logout/kill, typed note text discarded on click-away, and form drop-downs unusable by keyboard. Large-interface squeeze is already fixed by open PR #10535.
+PASS build (cargo build -p pdfcraft, dev profile opt-level 1)
+PASS manual session X11 (Xvfb)
+PASS manual session Wayland (weston nested), main flows only
+FAIL issue search (no API access to storytold/pdfcraft issues; PRs searched via git)
