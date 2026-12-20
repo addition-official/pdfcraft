@@ -357,6 +357,9 @@ pub struct PdfCraftApp {
     pub ui_scale: Option<f32>,
     /// The current graphics driver requires native decorations to keep pointer and paint coordinates aligned.
     pub requires_native_frame: bool,
+    /// The window has the theme's shadow and rounded corners around PdfCraft's own title bar (Wayland only): the
+    /// window is transparent, and each frame is cleared to fully transparent so the band around it shows the shadow.
+    pub frame_shadow: bool,
     /// Preferences ▸ Use system title bar.
     pub title_bar_choice: craft::window::policy::TitleBarPref,
     /// The title-bar choice last handed to the window host, so the frame policy runs only when the

@@ -339,6 +339,7 @@ impl PdfCraftApp {
             ui_scale: None,
             title_bar_choice: Default::default(),
             requires_native_frame: false,
+            frame_shadow: false,
             applied_title_bar: None,
             flatten_fill_sign_on_save: false,
             ask_to_lock_signatures: true,
@@ -722,6 +723,12 @@ impl eframe::App for PdfCraftApp {
     /// The runtime's fired commands and this frame's root values, before egui reads the input.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         self.prepare_raw_input(ctx, raw);
+    }
+
+    /// Fully transparent behind a window with a shadow, so the band around it shows only the shadow; eframe's own
+    /// clear colour otherwise.
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        if self.frame_shadow { [0.0; 4] } else { egui::Color32::from_rgba_unmultiplied(12, 12, 12, 180).to_normalized_gamma_f32() }
     }
 
     /// The preferences go to the settings store, which writes them when they changed.

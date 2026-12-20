@@ -411,7 +411,7 @@ fn main() -> eframe::Result {
     startup_stage(startup_time, if choice == RendererChoice::Gl { "initializing OpenGL" } else { "initializing wgpu" });
     let result = eframe::run_native(
         app_title(),
-        native_options(launch.integrated(), first),
+        native_options(launch.integrated(), launch.frame_shadow(), first),
         app_creator(
             launch.clone(),
             Rc::clone(&started),
@@ -431,7 +431,7 @@ fn main() -> eframe::Result {
             (launch.frame, launch.requires_native_frame) = frame_for(eframe::Renderer::Glow);
             eframe::run_native(
                 app_title(),
-                native_options(launch.integrated(), eframe::Renderer::Glow),
+                native_options(launch.integrated(), launch.frame_shadow(), eframe::Renderer::Glow),
                 app_creator(
                     launch,
                     Rc::clone(&started),
@@ -517,8 +517,9 @@ fn retry_with_gl(choice: RendererChoice, app_started: bool) -> bool {
     choice == RendererChoice::Auto && !app_started
 }
 
-/// The window and renderer settings for one run.
-fn native_options(integrated: bool, renderer: eframe::Renderer) -> eframe::NativeOptions {
+/// The window and renderer settings for one run. With `shadow` the window is transparent, for the band that holds
+/// the theme's shadow around PdfCraft's own title bar ([`Launch::frame_shadow`]).
+fn native_options(integrated: bool, shadow: bool, renderer: eframe::Renderer) -> eframe::NativeOptions {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(app_title())
         .with_inner_size([1440.0, 920.0])
@@ -547,6 +548,9 @@ fn native_options(integrated: bool, renderer: eframe::Renderer) -> eframe::Nativ
         } else {
             viewport.with_decorations(false)
         };
+    }
+    if shadow {
+        viewport = viewport.with_transparent(true);
     }
     let persistence_path = settings_dir().map(|d| d.join("app.ron"));
     // Set explicitly, so the renderer never depends on which one eframe defaults to.
@@ -584,6 +588,15 @@ impl Launch {
     /// Whether the app's bar is the title bar.
     fn integrated(&self) -> bool {
         !matches!(self.frame.frame, craft::window::policy::Frame::Native)
+    }
+
+    /// Whether the window gets the theme's shadow and rounded corners: only with PdfCraft's own title bar, on
+    /// Wayland, where the compositor gives an undecorated window neither. `PDFCRAFT_FRAME_SHADOW=0` turns it off.
+    fn frame_shadow(&self) -> bool {
+        cfg!(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))
+            && self.integrated()
+            && craft::host::target::Backend::from_env() == craft::host::target::Backend::Wayland
+            && std::env::var("PDFCRAFT_FRAME_SHADOW").map_or(true, |v| v != "0")
     }
 }
 
@@ -664,6 +677,7 @@ fn app_creator<'a>(
     instance: Option<&'a single_instance::Server>,
     #[cfg(target_os = "macos")] apple_events: &'a apple_events::AppleEvents,
 ) -> eframe::AppCreator<'a> {
+    let shadow = launch.frame_shadow();
     let Launch { startup_time, files, options, control, create_images, combine, frame, requires_native_frame, lang, two_paged, nightly_watch } =
         launch;
     Box::new(move |cc| {
@@ -685,6 +699,14 @@ fn app_creator<'a>(
         startup_stage(startup_time, "initializing application and recovery");
         let mut app = PdfCraftApp::with_intake(&cc.egui_ctx, intake);
         app.requires_native_frame = requires_native_frame;
+        // The theme's shadow and rounded corners around PdfCraft's own title bar, on Wayland.
+        #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))]
+        if shadow && let Some(window) = cc.winit_window() {
+            app.frame_shadow = craft::ui::shell::embed::attach_frame_shadow(&cc.egui_ctx, window);
+            log::info!("window shadow: {}", if app.frame_shadow { "attached" } else { "not attached" });
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd")))]
+        let _ = shadow;
         #[cfg(target_os = "linux")]
         if let Some(window) = cc.winit_window() {
             use raw_window_handle::{HasDisplayHandle as _, RawDisplayHandle};
