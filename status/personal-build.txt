@@ -1,0 +1,4 @@
+STATUS: WORKING
+HEAD: addition-official/pdfcraft personal/pdfcraft (not yet pushed)
+QUESTION: none
+NOTE: Starting: finding the newest release tag and collecting the included branches.
