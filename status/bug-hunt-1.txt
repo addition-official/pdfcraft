@@ -1,0 +1,4 @@
+STATUS: WORKING
+HEAD: storytold/pdfcraft main (fetching)
+QUESTION: none
+NOTE: Building PdfCraft from newest main and using it in a real window to find bugs. Report-only job.
