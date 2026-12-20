@@ -1,7 +1,7 @@
 STATUS: WORKING
-HEAD: craft-libs claude/live-panel-drag d6b888178
+HEAD: craft-libs claude/live-panel-drag 3bdf6161c
 QUESTION: none
-NOTE: v3 in progress. Real-use QA found and fixed (with failing-first tests): (1) layout flicker when held near a spot a host window (PdfCraft tool strip) moves over; (2) layout swapping every frame when the pointer shakes on a spot edge (now held within a theme size). Esc: no dock bug (see esc-bug.md). Rebuilding the test build, then the full real-use pass on X11/Wayland, light/dark.
+NOTE: v3 real-use QA (packaged build, ffmpeg frame checks) found and fixed: tool-strip flicker, edge/spot-boundary jiggle swaps, a measuring run wiping the held spot, a spot zone union holding over a panel middle, one-frame home flash as the pointer leaves the window and on release outside it. Tests added where the test area can reproduce them. Rebuilding; then X11/Wayland, light/dark, 1-3 panels.
 NOTE: Not in the PR: the PdfCraft tool-strip fix (host reads DockAreaOutput::previewed; local test-build change, PR text says hosts should) and #9729 (ported into the test branch only: group.rs conflicts resolved there, its test file not carried). egui's request_discard warning never shows mid-drag; PdfCraft shows it after any layout change, drag or not (opening Comments, theme switch). The preview-change frame takes a 2nd pass. Esc bug: status/live-panel-drag-esc-bug.md.
 PASS cargo fmt --check
 PASS cargo clippy -p craft-ui-panels -p craft-ui-patterns --all-targets -- -D warnings (at f63ac51c6; ui-contract unchanged since v1, clean then)
