@@ -9,8 +9,8 @@ PASS cargo test -p craft-ui-panels (630)
 PASS cargo test -p craft-ui-patterns (1229: 1198 existing unchanged + 31 new)
 PASS cargo test -p craft-ui-contract it, same as unchanged main (1609; body::nesting::sixteen_nested_containers_show_on_a_440_kib_stack_on_linux overflows its stack on main too, skipped)
 PASS chaos CRAFT_LIVE_CHAOS_DRAGS=315 on final code (1,890 drags; every Escape must end its drag)
-PASS real use, X11 light+dark, Wayland light+dark, packaged v3 (xdotool, ffmpeg 30 fps, every frame scripted-checked for one-frame flicker and for change while still; pixel compares): Esc while held, 6 situations x2 each, layout always restored - 96 of 96 checks
-PASS real use, X11+Wayland light+dark: drop beside Comments, onto Comments' middle (floats, as option off), float over page; slow and fast, x2 each; preview == release pixel for pixel (Wayland: only the drawn pointer differs) - 192 checks, 0 FAIL
+PASS real use, X11 light+dark, Wayland light+dark, packaged v3 (xdotool, ffmpeg 30 fps, every frame scripted-checked for one-frame flicker and for change while still; pixel compares): Esc while held, 6 situations x2 each: layout restored 48 of 48; no-flicker 47 of 48 (the one is the pickup flash below)
+PASS real use, X11+Wayland light+dark: drop beside Comments, onto Comments' middle (floats, as option off), float over page; slow and fast, x2 each; held preview stays put, preview == release pixel for pixel (Wayland: only the drawn pointer differs), no flicker - 144 of 144
 PASS real use: dragged straight back right after each drop - X11 identical; Wayland same panels in place, page zoom and left-column width differ (page refits; a new dock takes the standard width, as option off)
 PASS real use X11: focus moved to another window while held x3, layout restored
 PASS real use X11+Wayland: pointer shaken across a spot's edge then held, settles on one layout, release == held
