@@ -1,6 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: pdfcraft claude/comment-drag-one-copy 0ab9476b9 (code as be75f64ed; 0ab9476b9 adds parity evidence only)
 QUESTION: none
+NOTE: Working on combined-2: repeated drags at short gaps bringing back the old frame or copy on a real GPU; handle cursor says resize but the press moves; opt-in drag trace for the test build. Lines below are v4/combined-1 results.
 NOTE: v4 fixes all causes found: the comment's picture was rendered in the background and arrived frames after its frame (now rendered in the same frame from the same change); a second comment, the same one dragged again, or one dragged off the page before the redraw showed at its old place (now one preview per comment). v4 build pdfcraft-comment-drag-v4.tar.xz on claude/test-build-comment-drag, sha256 3e594b51ea82a3401c97143265c0ff43b82039c57ac93b936c1e104b11778c30. Combined build pdfcraft-combined-1.tar.xz alone on orphan claude/test-build-combined, sha256 260a6479954a3f2afeae2207f8c017df7d27d430d13c4f63d457578143a2828a, from claude/test-combined-1 2f6ae3a8d (v4 merged in cleanly; the only conflict, from the first merge, was CommentsTool::cursor in tools/comments/tool.rs: kept the in-flight drag cursor first, then tool-back-to-select's grab cursor on hover).
 NOTE: NOT checked: a real GPU, KDE or any real Wayland desktop, HiDPI, 120/144 Hz screens (only Xvfb and weston nested in Xvfb, software rendering, 60 fps capture). Seen on main too, not changed here: under weston only, when the page is redrawn after any edit, an intermediate page picture sits 1 px off for about 1 s and then comes back (whole page, comment included); a freshly drawn rectangle looks dimmer until its page is redrawn (about 1 s).
 PASS cargo fmt --check
