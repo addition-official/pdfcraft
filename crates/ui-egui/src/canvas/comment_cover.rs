@@ -666,3 +666,49 @@ fn tile_for(ctx: &egui::Context, p: &pdfcraft_render::PageInfo, rect: [f32; 4], 
     let request = RenderRequest { page: placed.page, tile: Some(tile), scale: at_scale, tag: u64::from(at_scale.to_bits()), ..Default::default() };
     Some((Tile { request, norm }, laid))
 }
+
+impl CommentCover {
+    /// The test build's drag trace (`drag_trace`): each preview in a few words.
+    pub fn trace(&self) -> String {
+        let previews: Vec<String> = std::iter::once(("active", &self.active))
+            .chain(self.settling.iter().map(|p| ("settling", p)))
+            .filter(|(_, p)| p.key.is_some())
+            .map(|(role, p)| p.trace(role))
+            .collect();
+        if previews.is_empty() { "no preview".to_owned() } else { previews.join(" ") }
+    }
+}
+
+impl Preview {
+    fn trace(&self, role: &str) -> String {
+        let r = |v: [f32; 4]| format!("[{:.1},{:.1},{:.1},{:.1}]", v[0], v[1], v[2], v[3]);
+        let state = |u: &Rendered| match (&u.pixels, u.asked, u.failed) {
+            (_, _, true) => "failed",
+            (Some(_), ..) => "in",
+            (None, Some(_), _) => "asked",
+            _ => "none",
+        };
+        let later: Vec<String> =
+            self.later.iter().map(|l| format!("{}:{}@{}/{}", r(l.rect), state(&l.under), l.revision.document, l.revision.page)).collect();
+        let going = self.going.as_ref().map_or_else(
+            || "-".to_owned(),
+            |g| {
+                let current = g.picture.as_ref().is_some_and(|(_, had)| *had == g.change);
+                format!("{:?} base {} picture {}", g.change, r(g.base), if current { "current" } else { "stale" })
+            },
+        );
+        format!(
+            "{role}{{serial {} key {:?} changing {} settling {} from {} under {} later [{}] seen {} going {} shown {}}}",
+            self.serial,
+            self.key,
+            self.changing,
+            self.settling,
+            self.from.map_or_else(|| "-".to_owned(), r),
+            state(&self.under),
+            later.join(" "),
+            self.seen.map_or_else(|| "-".to_owned(), |s| format!("{}/{}", s.document, s.page)),
+            going,
+            self.shown.is_some(),
+        )
+    }
+}

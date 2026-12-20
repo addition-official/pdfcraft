@@ -36,6 +36,7 @@ pub(crate) mod bars;
 mod cache;
 mod comment_cover;
 pub(super) mod crop;
+mod drag_trace;
 mod find;
 pub(crate) use find::note_escape;
 pub(super) mod image_pick;
@@ -1575,6 +1576,7 @@ fn page_body(ui: &mut egui::Ui, body: &PageBody<'_>, callbacks: &mut PageCallbac
             },
         };
         session.comment_cover.prepare(ui.ctx(), &cover);
+        drag_trace::frame(ui.ctx(), &cover, &session.comment_cover);
         session.signature_drag.drawn_elsewhere(session.comment_cover.drawing());
     }
     // 5. The overlays.
