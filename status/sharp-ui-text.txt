@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: pdfcraft claude/sharp-ui-text 0ee88f27e
 QUESTION: none
-NOTE: v1 = claude/sharp-ui-text (PR-ready, unchanged). v2 = egui option FontTweak::hinting_engine on addition-official/egui claude/ui-text-autohint 3f027d42 (PR text status/sharp-ui-text-egui-pr.md) plus the test-only PdfCraft branch claude/sharp-ui-text-autohint aff9df65, which patches egui to the fork branch: it cannot land before the egui change is merged and the egui rev moves.
+NOTE: Full visual QA of the packaged v1 and v2 builds vs main (Xvfb and weston; light and dark; 100, 125 and 200 %; every screen; shimmer while scrolling and resizing) in progress. Results below are from the earlier pass.
 NOTE: Split: egui gets only the missing opt-in (default unchanged). Binning off and the per-mode curve stay in the app, because moving them into egui's fork defaults would be a permanent fork-only divergence that changes every snapshot, and the mode choice is the app's/craft-libs'. Looks: v2 is crisper but lighter, with a ~0.5 px lower x-height (like FreeType slight); at 125% v1 and v2 match. Not run: real KDE/GNOME, Windows, macOS; full egui workspace tests; PdfCraft tests/clippy on the v2 test branch.
 PASS cargo fmt --check (pdfcraft)
 PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
