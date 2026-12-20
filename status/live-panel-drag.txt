@@ -1,6 +1,6 @@
 STATUS: DONE
 HEAD: craft-libs claude/live-panel-drag f499bfa1b
-QUESTION: Leave the rare one-frame pickup flash (app already used egui's 2 passes that frame) to a host fix (PdfCraft max_passes 3), or block on it? Recommended: leave it, note in PR (done).
+QUESTION: none (pickup flash: left to a host fix, agreed; noted in the PR text)
 NOTE: v3 test build on claude/test-build-live-panel-drag (cbd5fd15e), sha256 68e1419fcd81641eb28f0ab585e7ddb34e6bbdc009747c56b8cabd3236044879. Esc: no dock bug (tests never let Escape up; the manual Xvfb run had no window focus, so no key reached the app) - status/live-panel-drag-esc-bug.md. Drop on Comments' middle floats with the option off too (All tools shares no column).
 NOTE: Real use found 8 problems, all fixed with tests where the test area reproduces them (2 checked in the real window only). Could NOT check: real GPU (software rendering only), KDE/GNOME/Mutter (weston only), Windows/macOS, a screen reader, 3 PdfCraft rail panels at once (PdfCraft shows one; above/below and tab-join drops covered by tests only).
 PASS cargo fmt --check
