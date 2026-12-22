@@ -32,7 +32,7 @@ Only on Wayland with its own title bar:
 
 ### TEMP commit
 
-The last commit, "TEMP, not for merging", pins winit to 294de74 (the review head of storytold/winit#74) and egui to cff2f70 on addition-official/egui, a merge of storytold/egui#129's review head (c75beb3) onto storytold/egui `next` at 600b52a, the egui this main pins. #129's head alone is older than main's egui and lacks `ViewportBuilder::with_owner`, which craft-ui-contract uses. `craft::egui_fork` names the same revisions. Once both PRs merge, this commit is dropped and the pins move to the merged revisions.
+The last commit, "TEMP, not for merging", pins winit to 985ec1f (the review head of storytold/winit#74) and egui to 4296dac on addition-official/egui, a test-only merge of storytold/egui#129's review head (99adc1f) onto storytold/egui `next` at 600b52a, the egui this main pins. #129's head alone is older than main's egui and lacks `ViewportBuilder::with_owner`, which craft-ui-contract uses. `craft::egui_fork` names the same revisions. Once both PRs merge, this commit is dropped and the pins move to the merged revisions.
 
 ### Tests
 

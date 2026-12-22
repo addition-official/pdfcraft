@@ -1,0 +1,32 @@
+renderer: Wgpu
+[client-inset] size limits: min=LogicalSize { width: 2, height: 1 } max=None (inner min=LogicalSize { width: 2, height: 1 } max=None, inset=0)
+[client-inset] size limits: min=LogicalSize { width: 2, height: 1 } max=None (inner min=LogicalSize { width: 2, height: 1 } max=None, inset=0)
+[client-inset] geometry: surface=720x480 window_geometry=(0, 0) 720x480 inset=0
+[client-inset] configure: maximized=false fullscreen=false tiled=false suggested_size=(None, None) suggested_bounds=None -> inset=0 surface=720x480 resized=true
+[client-inset] geometry: surface=720x480 window_geometry=(0, 0) 720x480 inset=0
+libEGL warning: failed to get driver name for fd -1
+
+libEGL warning: MESA-LOADER: failed to retrieve device information
+
+libEGL warning: failed to get driver name for fd -1
+
+MESA: error: ZINK: failed to choose pdev
+libEGL warning: egl: failed to create dri2 screen
+[client-inset] geometry: surface=720x480 window_geometry=(26, 26) 668x428 inset=26
+[client-inset] size limits: min=LogicalSize { width: 1, height: 1 } max=None (inner min=LogicalSize { width: 2, height: 1 } max=None, inset=26)
+window "FFFF": shadow band attached
+[client-inset] configure: maximized=false fullscreen=false tiled=false suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=720x480 resized=false
+[client-inset] size limits: min=LogicalSize { width: 2, height: 1 } max=None (inner min=LogicalSize { width: 2, height: 1 } max=None, inset=0)
+[client-inset] geometry: surface=1400x920 window_geometry=(0, 0) 1400x920 inset=0
+[client-inset] configure: maximized=true fullscreen=false tiled=false suggested_size=(Some(1400), Some(920)) suggested_bounds=None -> inset=0 surface=1400x920 resized=true
+[client-inset] size limits: min=LogicalSize { width: 1, height: 1 } max=None (inner min=LogicalSize { width: 2, height: 1 } max=None, inset=26)
+[client-inset] geometry: surface=720x480 window_geometry=(26, 26) 668x428 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled=false suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=720x480 resized=true
+[client-inset] geometry: surface=720x480 window_geometry=(26, 26) 668x428 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled=false suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=720x480 resized=true
+[client-inset] geometry: surface=742x492 window_geometry=(26, 26) 690x440 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled=false suggested_size=(Some(690), Some(440)) suggested_bounds=None -> inset=26 surface=742x492 resized=true
+[client-inset] geometry: surface=772x512 window_geometry=(26, 26) 720x460 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled=false suggested_size=(Some(720), Some(460)) suggested_bounds=None -> inset=26 surface=772x512 resized=true
+[client-inset] geometry: surface=772x512 window_geometry=(26, 26) 720x460 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled=false suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=772x512 resized=true
