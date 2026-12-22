@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/craft-libs claude/frame-corners-pr 00a44608730874e7a99fce8b4923afbcd614c001
 QUESTION: none
-NOTE: 3 shadow commits on storytold/craft-libs main f8b8b07 + last commit "TEMP, not for merging" (winit 294de74; egui cff2f70 = merge of egui#129 head c75beb3 onto storytold/egui next 600b52a, addition-official/egui claude/window-corner-radius-on-next, no conflicts). PR text: status/shadow-pr-prep-pr.md; screenshots: status/shadow-pr-prep/.
+NOTE: Now: review follow-ups on winit#74 and egui#129 (code, tests, KWin test build, reply texts). 3 shadow commits on storytold/craft-libs main f8b8b07 + last commit "TEMP, not for merging" (winit 294de74; egui cff2f70 = merge of egui#129 head c75beb3 onto storytold/egui next 600b52a, addition-official/egui claude/window-corner-radius-on-next, no conflicts). PR text: status/shadow-pr-prep-pr.md; screenshots: status/shadow-pr-prep/.
 NOTE: To finish after winit#74 and egui#129 merge: drop the TEMP commit, set the 10 egui [patch.crates-io] entries and winit to the merged storytold revs plus craft::egui_fork REV/WINIT_REV, cargo update those packages, re-run the checks below; exact steps in status/shadow-pr-prep-finish.md.
 PASS cargo fmt --check
 PASS cargo clippy -p craft-window --features shadow --all-targets -- -D warnings
