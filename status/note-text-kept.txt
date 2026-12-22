@@ -1,0 +1,4 @@
+STATUS: WORKING
+HEAD: addition-official/pdfcraft claude/note-text-kept 22fd850fc
+QUESTION: none
+NOTE: Reproducing the lost comment text on the newest main and listing every way a card can close.
