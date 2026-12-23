@@ -1,0 +1,4 @@
+STATUS: WORKING
+HEAD: addition-official/pdfcraft personal/pdfcraft-2 (not pushed yet)
+QUESTION: none
+NOTE: Started. Porting the features of build 1 onto upstream main 49dcfc2a199c, then merging the six fixes.
