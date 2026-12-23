@@ -94,9 +94,6 @@ fn clear_shifted_page_comment_state(view: &mut crate::DocView, shifted_from: usi
     }
 }
 
-/// Keeps the pages (or comment) the user acted on selected, where they now are. `annots_before`
-/// is the page's annotations before a delete or a paste of comments (empty for other edits);
-/// `across_pages`, for markup on a text selection across pages, the page that selection ends on.
 /// After a note, text box or shape the tool made (`CommentView::tool_done`), back to Select unless `pinned` keeps
 /// the tool. A shape's hand-back is announced: the tool changes away from where the person is looking.
 fn hand_back(ctx: &egui::Context, view: &mut crate::DocView, tool: &mut crate::QuickTool, pinned: bool) {
@@ -111,6 +108,9 @@ fn hand_back(ctx: &egui::Context, view: &mut crate::DocView, tool: &mut crate::Q
     }
 }
 
+/// Keeps the pages (or comment) the user acted on selected, where they now are. `annots_before`
+/// is the page's annotations before a delete or a paste of comments (empty for other edits);
+/// `across_pages`, for markup on a text selection across pages, the page that selection ends on.
 fn select_after_edit(
     view: &mut crate::DocView,
     edit: &Edit,

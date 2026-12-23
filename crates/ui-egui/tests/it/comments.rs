@@ -7105,3 +7105,94 @@ fn moving_the_pointer_over_a_page_lays_the_window_out_once_a_frame() {
         assert!(passes.iter().all(|&n| n == 1), "layouts per frame {what}: {passes:?}");
     }
 }
+
+/// The box the red comment is drawn in, checked to be at `to` in this frame and the ones after it while the page's
+/// redraw is held back, then once it is in.
+fn stays_at(h: &mut Harness<'static, PdfCraftApp>, jobs: &craft::host::ManualJobs, to: egui::Rect, what: &str) {
+    let near = |a: Option<egui::Rect>| a.is_some_and(|a| (a.min - to.min).length() <= 1.5 && (a.max - to.max).length() <= 1.5);
+    let red = |p: [u8; 4]| p[0] > 180 && p[1] < 90 && p[2] < 90;
+    for f in 0..6 {
+        h.step();
+        let at = colour_box(&h.render().unwrap(), red);
+        assert!(near(at), "{what}, frame {f}: the comment is drawn at {at:?}, it went to {to:?}");
+    }
+    support::settle_held(h, jobs);
+    let at = colour_box(&h.render().unwrap(), red);
+    assert!(near(at), "{what}, the page drawn again: the comment is drawn at {at:?}, it went to {to:?}");
+}
+
+/// Letting go of a dragged comment also posts a card left open with typing. The comment stays where it was dropped in
+/// every frame until the page is drawn again: the posted card must not end its preview.
+#[test]
+fn a_comment_dropped_while_a_typed_card_is_open_stays_where_it_went() {
+    let _gpu = crate::gpu();
+    let red = |p: [u8; 4]| p[0] > 180 && p[1] < 90 && p[2] < 90;
+    // By its body, and by its bottom right handle.
+    for resize in [false, true] {
+        let (mut h, jobs) = held_render_harness();
+        add_red_comment(&mut h, &jobs, pdfcraft_engine::Shape::Rectangle { rect: [20.0, 100.0, 80.0, 140.0] });
+        let from = colour_box(&h.render().unwrap(), red).expect("the comment");
+        // Selected, and rested on, so its handles show and the page under it is ready.
+        h.hover_at(from.center());
+        h.step();
+        h.drag_at(from.center());
+        h.step();
+        h.drop_at(from.center());
+        for _ in 0..40 {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let before = h.state().session.get(h.state().views[0].id).unwrap().info.annotations.len();
+        let card = pdfcraft_ui_egui::comments::Composer {
+            page: 0,
+            at: [250.0, 40.0],
+            kind: pdfcraft_ui_egui::comments::ComposerKind::Note,
+            text: "typed".into(),
+            focus: true,
+        };
+        h.state_mut().views[0].session.comments.composer = Some(card);
+        h.run_steps(3);
+        let by = egui::vec2(30.0, 90.0);
+        let press = if resize { from.right_bottom() - egui::vec2(1.0, 1.0) } else { from.center() };
+        hold_and_move(&mut h, press, press + by);
+        h.drop_at(press + by);
+        let to = if resize { egui::Rect::from_min_max(from.min, from.max + by) } else { from.translate(by) };
+        stays_at(&mut h, &jobs, to, if resize { "resized" } else { "moved" });
+        let after = &h.state().session.get(h.state().views[0].id).unwrap().info.annotations;
+        assert!(after.len() > before && after.iter().any(|a| a.contents.as_deref() == Some("typed")), "the card was posted");
+    }
+}
+
+/// A comment moved, and another one added before the page is drawn again: the moved one doesn't go back to where it was.
+#[test]
+fn a_moved_comment_stays_where_it_went_when_another_is_added() {
+    let _gpu = crate::gpu();
+    let (mut h, jobs) = held_render_harness();
+    add_red_comment(&mut h, &jobs, pdfcraft_engine::Shape::Rectangle { rect: [20.0, 100.0, 60.0, 140.0] });
+    let red = |p: [u8; 4]| p[0] > 180 && p[1] < 90 && p[2] < 90;
+    let from = colour_box(&h.render().unwrap(), red).expect("the comment");
+    h.hover_at(from.center());
+    for _ in 0..40 {
+        h.step();
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let by = egui::vec2(20.0, 100.0);
+    hold_and_move(&mut h, from.center(), from.center() + by);
+    h.drop_at(from.center() + by);
+    h.run_steps(2);
+    let style = pdfcraft_engine::Style {
+        color: [0.0, 0.0, 1.0],
+        opacity: 1.0,
+        width: 2.0,
+        fill: None,
+        fill_opacity: None,
+        text_opacity: None,
+        border_color: None,
+        border_shape: pdfcraft_engine::BorderShape::Rectangle,
+    };
+    let shape = pdfcraft_engine::Shape::Rectangle { rect: [200.0, 100.0, 240.0, 140.0] };
+    let comment = pdfcraft_engine::NewAnnotation { page: 0, shape, style, contents: String::new(), author: "Tester".into() };
+    let ctx = h.ctx.clone();
+    assert!(h.state_mut().apply_edit(&ctx, pdfcraft_engine::Edit::AddAnnotation(comment)));
+    stays_at(&mut h, &jobs, from.translate(by), "another comment added");
+}
