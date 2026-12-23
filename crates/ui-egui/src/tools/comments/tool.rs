@@ -1,7 +1,7 @@
 use craft::behavior::kurbo::Point;
 use craft::behavior::{CancelReason, Cursor, CursorIcon, EditEvent, PointerButton, PressPhase};
 use craft::keymap::Mods;
-use craft::review::annotate::hit;
+use craft::review::annotate::{handles, hit};
 use craft::review::ui::annotate::{
     AnnotateTool, AnnotateWords, DrawOptions, EmptyPress, EraseMode, FarNudge, HandlesWhileDrawing, InkStrokes, MarkupPress, OpenOn, SelectOptions,
     ToggleMods,
@@ -55,6 +55,10 @@ pub(crate) struct CommentsTool<'a> {
     image_aspect: Option<(craft::review::AnnotationId, f64)>,
     /// The cursor over the comment a press of the drawing tool would take hold of this pass (`grab_at`).
     grab_cursor: Option<Cursor>,
+    /// How far from a handle or a comment a press takes it, in screen points, and the offset a press taken that way
+    /// is handed on with, kept for its gesture (`reach`).
+    reach: f32,
+    reach_offset: Option<&'a mut Option<egui::Vec2>>,
 }
 
 impl<'a> CommentsTool<'a> {
@@ -84,7 +88,60 @@ impl<'a> CommentsTool<'a> {
             caret: None,
             image_aspect: None,
             grab_cursor: None,
+            reach: 0.0,
+            reach_offset: None,
         }
+    }
+
+    /// How far from the selected comment's handle, or from a comment, a press under Select still takes it, in screen
+    /// points: the theme's hit reach, which the comment's page part shows the resize or move cursor within
+    /// (`bridge::parts`). `offset` keeps, across the passes of a gesture, the offset a press taken that way is handed
+    /// to the annotation tool with.
+    pub(crate) fn reach(mut self, reach: f32, offset: &'a mut Option<egui::Vec2>) -> Self {
+        self.reach = reach;
+        self.reach_offset = Some(offset);
+        self
+    }
+
+    /// What a press or the pointer at `pos` takes under Select within the hit reach, as the cursor shows it, and a
+    /// point on it the annotation tool hits as that: its handle, or the nearest point of its box. `None` when the tool
+    /// takes the same at `pos` itself (it hits within the press slop only, which is narrower), or isn't Select.
+    fn within_reach(&self, pos: Pos2, cx: &ToolContext<'_>) -> Option<(AnnotationHit, Point)> {
+        if self.annotate.tool != AnnotationTool::Select || self.hidden || self.reach <= cx.slop {
+            return None;
+        }
+        let space = cx.space()?;
+        let at = space.view.to_doc(pos);
+        let (slop, reach, icon_side) = (space.view.doc_len(cx.slop), space.view.doc_len(self.reach), space.view.doc_len(cx.icon_side()));
+        let annotations = &self.annotate.annotations;
+        // The primary selection, the last selected, is the one whose handles show and a press can take.
+        let primary = &self.annotate.selected[self.annotate.selected.len().saturating_sub(1)..];
+        let want = hit(annotations, primary, at, reach, icon_side)?;
+        let near = hit(annotations, primary, at, slop, icon_side);
+        // A press the tool already takes as the cursor says, or as another comment's body, is left as it is.
+        if near == Some(want) || matches!((near, want), (Some(_), AnnotationHit::Body(_))) {
+            return None;
+        }
+        let on = match want {
+            AnnotationHit::Handle(id, handle) => {
+                let found = annotations.iter().find(|a| a.id == id)?;
+                handles(found).into_iter().find(|(h, _)| *h == handle)?.1
+            }
+            AnnotationHit::Body(id) => {
+                let r = annotations.iter().find(|a| a.id == id)?.rect.abs();
+                Point::new(at.x.clamp(r.x0, r.x1), at.y.clamp(r.y0, r.y1))
+            }
+        };
+        (hit(annotations, primary, on, slop, icon_side) == Some(want)).then_some((want, on))
+    }
+
+    /// `pointer` moved by the offset its gesture was taken with ([`Self::within_reach`]).
+    fn reached(&self, pointer: &ToolPointer) -> ToolPointer {
+        let mut moved = *pointer;
+        if let Some(offset) = self.reach_offset.as_deref().copied().flatten() {
+            moved.pos += offset;
+        }
+        moved
     }
 
     /// The tool a press no comment takes goes on to: the text selection, or Fill & Sign's placing.
@@ -336,12 +393,22 @@ impl CanvasTool for CommentsTool<'_> {
             self.annotate.page = page;
             self.annotate.annotations = if self.hidden { Vec::new() } else { self.annotations(page) };
         }
+        // A press within the hit reach of a handle or a comment, where the cursor shows its resize or move, takes it:
+        // the annotation tool is handed the press on it, and the rest of the gesture by the same offset.
+        let offset = match self.within_reach(pointer.pos, cx) {
+            Some((_, on)) if pointer.button == PointerButton::Primary => cx.space().map(|space| space.view.to_screen(on) - pointer.pos),
+            _ => None,
+        };
+        if let Some(slot) = self.reach_offset.as_deref_mut() {
+            *slot = offset;
+        }
+        let taken = self.reached(pointer);
         // A drawing tool's press on a comment takes hold of it, as Select's does; the drag and release then move or
         // resize it, whatever the tool (the annotation tool's gesture is the move).
         let action = if pointer.button == PointerButton::Primary && self.grab_at(pointer.pos, cx) {
-            self.as_select(|tool| tool.press(pointer, cx))
+            self.as_select(|tool| tool.press(&taken, cx))
         } else {
-            self.annotate.press(pointer, cx)
+            self.annotate.press(&taken, cx)
         };
         *self.pressed = action != ToolAction::Ignored;
         // A press on no comment passes through to the tool beneath (`EmptyPress::PassThrough`): it leaves the comments
@@ -366,7 +433,8 @@ impl CanvasTool for CommentsTool<'_> {
 
     fn drag(&mut self, pointer: &ToolPointer, cx: &mut ToolContext<'_>) {
         if self.annotating() {
-            self.annotate.drag(pointer, cx);
+            let taken = self.reached(pointer);
+            self.annotate.drag(&taken, cx);
         } else if let Some(beneath) = self.beneath.as_mut() {
             beneath.drag(pointer, cx);
         }
@@ -374,11 +442,15 @@ impl CanvasTool for CommentsTool<'_> {
 
     fn release(&mut self, pointer: &ToolPointer, cx: &mut ToolContext<'_>) {
         if self.annotating() {
-            self.annotate.release(pointer, cx);
+            let taken = self.reached(pointer);
+            self.annotate.release(&taken, cx);
         } else if let Some(beneath) = self.beneath.as_mut() {
             beneath.release(pointer, cx);
         }
         *self.pressed = false;
+        if let Some(slot) = self.reach_offset.as_deref_mut() {
+            *slot = None;
+        }
     }
 
     fn hover(&mut self, pointer: &ToolPointer, cx: &mut ToolContext<'_>) {
@@ -395,6 +467,9 @@ impl CanvasTool for CommentsTool<'_> {
             beneath.cancel(reason, cx);
         }
         *self.pressed = false;
+        if let Some(slot) = self.reach_offset.as_deref_mut() {
+            *slot = None;
+        }
     }
 
     fn claims(&self) -> ToolClaims {
@@ -448,7 +523,12 @@ impl CanvasTool for CommentsTool<'_> {
         if let Some(grab) = &self.grab_cursor {
             return grab.clone();
         }
-        let own = self.annotate.cursor(cx);
+        // Within the hit reach of a handle or a comment, the cursor of what a press there takes (`press`).
+        let reached =
+            cx.pointer.filter(|_| cx.gesture_id().is_none()).and_then(|pointer| self.within_reach(pointer.pos, cx)).and_then(|(_, on)| {
+                cx.space().map(|space| self.annotate.cursor_at(on, space.view.doc_len(cx.slop), space.view.doc_len(cx.icon_side())))
+            });
+        let own = reached.unwrap_or_else(|| self.annotate.cursor(cx));
         if self.annotating() {
             // A comment taken hold of by a drawing tool shows the move it is making.
             if matches!(self.annotate.in_flight(), Some(AnnotationEdit::Move { .. })) {
