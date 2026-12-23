@@ -1,4 +1,4 @@
 STATUS: WORKING
-HEAD: pdfcraft claude/settings-saved 22fd850fc3c0eaed1132aa1ad68587067dbfda92
+HEAD: pdfcraft claude/settings-saved 215b33f8d
 QUESTION: none
-NOTE: Started from the newest upstream main; reproducing the lost-settings bug first.
+NOTE: Bug reproduced on unchanged main (release build): changed settings are gone after SIGTERM. First fix pushed; release build of it and the tests are compiling, then the full check matrix.
