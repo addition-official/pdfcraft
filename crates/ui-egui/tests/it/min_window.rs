@@ -262,23 +262,36 @@ fn four_columns_leave_room_for_the_page_at_480_points() {
     }
 }
 
+/// Personal build: upstream shows a saved Tools width narrower than the tool list as it is (its test here was
+/// `a_wide_window_keeps_the_saved_narrow_tools_width`). Here the Tools panel never goes narrower than its list, so a wide
+/// window shows the list whole, while the saved width stays what it was.
 #[test]
-fn a_wide_window_keeps_the_saved_narrow_tools_width() {
+fn a_wide_window_shows_the_tool_list_whole_over_a_narrower_saved_width() {
     use craft::behavior::Axis;
     use craft::behavior::dock::{Column, DockEdge, Group, Layout, Node, SplitSize, Workspace};
     use pdfcraft_ui_egui::side_panels::PanelId;
 
-    let mut h = harness(egui::vec2(1400.0, 900.0));
-    let ctx = h.ctx.clone();
-    h.state_mut().open_bytes(&ctx, "doc.pdf", None, fixture(3)).unwrap();
-    let width = 53.0;
-    let tools = Column::new(vec![Group::new(vec![PanelId::Tools], 0)]).with_width(width);
-    let root = Node::split(Axis::X, SplitSize::Ratio(0.2), Node::dock(DockEdge::Start, vec![tools]), Node::tabs(vec![PanelId::Document], 0));
-    let saved = serde_json::to_string(&Workspace::new(Layout::new(Some(root), Vec::new()))).expect("save the dock");
-    h.state_mut().dock = std::sync::Arc::new(serde_json::from_str(&saved).expect("restore the dock"));
-    h.run_steps(8);
-    let tools = h.get_by_role_and_label(Role::TabPanel, "All tools").rect();
-    assert!((tools.width() - width).abs() <= 1.0, "the Tools panel keeps its saved width of {width}: {tools:?}");
+    let shown = |width: f32| {
+        let mut h = harness(egui::vec2(1400.0, 900.0));
+        let ctx = h.ctx.clone();
+        h.state_mut().open_bytes(&ctx, "doc.pdf", None, fixture(3)).unwrap();
+        let tools = Column::new(vec![Group::new(vec![PanelId::Tools], 0)]).with_width(width);
+        let root = Node::split(Axis::X, SplitSize::Ratio(0.2), Node::dock(DockEdge::Start, vec![tools]), Node::tabs(vec![PanelId::Document], 0));
+        let saved = serde_json::to_string(&Workspace::new(Layout::new(Some(root), Vec::new()))).expect("save the dock");
+        h.state_mut().dock = std::sync::Arc::new(serde_json::from_str(&saved).expect("restore the dock"));
+        h.run_steps(8);
+        let kept = serde_json::to_string(&*h.state().dock).expect("save the dock again");
+        assert!(kept.contains(&format!("\"width\":{width:?}")), "the saved width of {width} stays: {kept}");
+        let pane = h.get_by_role_and_label(Role::TabPanel, "All tools").rect();
+        for name in ["Use a certificate", "Organize pages"] {
+            let row = h.query_all_by(|n| n.role() == Role::ListItem && n.label().as_deref() == Some(name)).next().expect(name).rect();
+            assert!(row.left() >= pane.left() && row.right() <= pane.right() + 0.5, "the {name} row {row:?} is inside the pane {pane:?}");
+        }
+        pane.width()
+    };
+    let (narrow, narrower, wide) = (shown(53.0), shown(60.0), shown(340.0));
+    assert!(narrow > 60.0 && (narrow - narrower).abs() <= 1.0, "either opens at the list's own width: {narrow}, {narrower}");
+    assert!((wide - 340.0).abs() <= 1.0, "a wider saved width is kept: {wide}");
 }
 
 #[test]
