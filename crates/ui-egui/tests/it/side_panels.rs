@@ -288,7 +288,7 @@ fn a_planned_tool_groups_banner_names_the_coming_soon_chip() {
 
 /// Without a document the Tools pane opens at the All tools list's own width, where every tool shows its whole name and
 /// its pin. Its edge, dragged far toward the window edge, stops there: the pane never becomes a sliver that cuts the
-/// names short or hides the pin a hovered row shows.
+/// names short or hides the pin a hovered row shows. Let go that far, the pane closes instead (`Permissions::drag_closes`).
 #[test]
 fn the_tools_pane_never_goes_narrower_than_its_tool_list() {
     let mut h = Harness::builder().with_size(egui::vec2(WIDTH, 900.0)).build_eframe(|cc| {
@@ -324,11 +324,19 @@ fn the_tools_pane_never_goes_narrower_than_its_tool_list() {
     h.event(press(true, edge));
     h.run_steps(1);
     let to = egui::pos2(list.left() + 8.0, edge.y);
-    for step in 1..=8 {
-        h.hover_at(edge + (to - edge) * (step as f32 / 8.0));
-        h.run_steps(1);
-    }
-    h.event(press(false, to));
+    let drag = |h: &mut Harness<'static, PdfCraftApp>, from: egui::Pos2, to: egui::Pos2| {
+        for step in 1..=8 {
+            h.hover_at(from + (to - from) * (step as f32 / 8.0));
+            h.run_steps(1);
+            let held = pane(h);
+            assert!(held.width() >= list.width() - 0.5, "the pane {held:?} stays as wide as its tool list {list:?} while its edge is held");
+        }
+    };
+    // Held far past the list, then back to a little past it, where letting go keeps the pane.
+    drag(&mut h, edge, to);
+    let near = edge - egui::vec2(30.0, 0.0);
+    drag(&mut h, to, near);
+    h.event(press(false, near));
     h.run_steps(4);
     let narrow = pane(&h);
     assert!(narrow.width() >= list.width() - 0.5, "the pane {narrow:?} stays as wide as its tool list {list:?}");
@@ -351,4 +359,14 @@ fn the_tools_pane_never_goes_narrower_than_its_tool_list() {
             "the {name} row's pin {pin:?} shows inside the pane {narrow:?}"
         );
     }
+    // Let go far past its list, the pane closes.
+    h.hover_at(edge);
+    h.run_steps(1);
+    h.event(press(true, edge));
+    h.run_steps(1);
+    drag(&mut h, edge, to);
+    h.event(press(false, to));
+    h.run_steps(4);
+    let open = h.query_all_by(|n| n.role() == Role::TabPanel && n.label().as_deref() == Some("All tools")).count();
+    assert_eq!(open, 0, "the pane closes when its edge is let go far past its list");
 }

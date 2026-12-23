@@ -168,6 +168,8 @@ struct Preview {
     changing: bool,
     /// The change was applied: the pictures stay until the page's raster is of this edit.
     settling: bool,
+    /// A comment was added since the page under it was rendered, so that picture may lack it.
+    added: bool,
     /// Laid over the page in this pass: the page and the screen rectangle the raster fills.
     shown: Option<(usize, Rect)>,
     /// Pictures dropped where no context was at hand, freed by the next pass.
@@ -212,6 +214,16 @@ fn change_of(edit: &Edit) -> Option<((usize, usize), ShapeChange)> {
         Edit::ReshapeAnnotation { page, index, points } => Some(((*page, *index), ShapeChange::Reshape { points: points.clone() })),
         Edit::Batch { edits, .. } => edits.first().and_then(change_of),
         _ => None,
+    }
+}
+
+/// Whether `edit` leaves every comment where it is and how it is numbered: it adds comments, after the others, or
+/// changes the text of one. Posting a card left open is one (`drafts.rs`), in the pass that drops another comment.
+fn only_adds(edit: &Edit) -> bool {
+    match edit {
+        Edit::AddAnnotation(_) | Edit::ReplyToAnnotation { .. } | Edit::SetAnnotationContents { .. } | Edit::ReplaceText { .. } => true,
+        Edit::Batch { edits, .. } => !edits.is_empty() && edits.iter().all(only_adds),
+        _ => false,
     }
 }
 
@@ -266,9 +278,15 @@ impl CommentCover {
     }
 
     /// An edit was applied. The comment's own change keeps its preview until the page is drawn
-    /// with it; another comment's move, resize or reshape leaves the others as they are; any other
-    /// edit ends them.
+    /// with it; another comment's move, resize or reshape, and a comment added, leave the others as
+    /// they are; any other edit ends them.
     pub fn committed(&mut self, edit: &Edit, generation: u64) {
+        if only_adds(edit) {
+            for preview in self.settling.iter_mut().chain([&mut self.active]) {
+                preview.added_to(generation);
+            }
+            return;
+        }
         let moved = change_of(edit).map(|(at, _)| at);
         for preview in &mut self.settling {
             match preview.key.as_mut() {
@@ -379,7 +397,7 @@ impl Preview {
                 .or_else(|| cx.comments.primary().filter(usable))
                 .or_else(|| kept.filter(usable));
             let key = target.map(|(page, index)| (generation, page, index));
-            if self.key != key {
+            if self.key != key || self.added && changing.is_none() {
                 self.reset();
                 self.key = key;
                 self.serial = NEXT_SERIAL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -434,7 +452,8 @@ impl Preview {
         {
             let rect = a.shown_rect(p.rotation);
             let last = self.later.last().map_or(from, |l| l.rect);
-            if rect.iter().zip(last).any(|(a, b)| (a - b).abs() > 0.01) {
+            // Also once a comment was added: the page under it is rendered again, with that one.
+            if std::mem::take(&mut self.added) || rect.iter().zip(last).any(|(a, b)| (a - b).abs() > 0.01) {
                 let under = Rendered { renderer: cx.doc.page_without_comment(page, index, false), ..Rendered::default() };
                 self.later.push(Place { rect, revision: (cx.revision)(page), under });
             }
@@ -523,6 +542,18 @@ impl Preview {
         }
     }
 
+    /// An edit that only adds ([`only_adds`]) was applied: a comment being changed, or changed and not yet drawn by its
+    /// page, keeps its pictures. One only pointed at or selected has its page rendered again, with what was added.
+    fn added_to(&mut self, generation: u64) {
+        match &mut self.key {
+            Some(key) if self.changing || self.settling => {
+                key.0 = generation;
+                self.added = true;
+            }
+            _ => self.reset(),
+        }
+    }
+
     /// The comment drawn here while it is changed, which the drag layers leave alone.
     fn drawing(&self) -> Option<(usize, usize)> {
         let (_, page, index) = self.key?;
@@ -573,7 +604,7 @@ impl Preview {
     /// change left the comment, rendered while the page caught up: the comment's next change is
     /// covered from its first frame with it, rather than waiting for it to be rendered again.
     fn settled(&mut self, generation: u64) {
-        let last = self.later.len().checked_sub(1).filter(|n| self.later[*n].under.pixels.is_some());
+        let last = self.later.len().checked_sub(1).filter(|n| !self.added && self.later[*n].under.pixels.is_some());
         let (Some(n), Some((_, page, index))) = (last, self.key) else {
             self.reset();
             return;
