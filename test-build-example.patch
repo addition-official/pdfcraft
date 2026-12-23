@@ -1,0 +1,44 @@
+diff --git a/crates/window/examples/frame_shadow.rs b/crates/window/examples/frame_shadow.rs
+index ae80dff80..f42238318 100644
+--- a/crates/window/examples/frame_shadow.rs
++++ b/crates/window/examples/frame_shadow.rs
+@@ -77,6 +77,11 @@ mod demo {
+         }
+ 
+         fn attach(&self, viewport: ViewportId, window: Weak<Window>) {
++            // TEST BUILD ONLY: the same window without a band, as a control.
++            if std::env::var_os("FRAME_SHADOW_NO_BAND").is_some() {
++                println!("window {viewport:?}: no shadow band (FRAME_SHADOW_NO_BAND)");
++                return;
++            }
+             let shadow = FrameShadow::attach_weak(window, band_for(&SHADOW));
+             println!("window {viewport:?}: shadow band {}", if shadow.is_some() { "attached" } else { "not attached (not a Wayland window)" });
+             if let (Some(shadow), Ok(mut attached)) = (shadow, self.attached.lock()) {
+@@ -120,6 +125,13 @@ mod demo {
+         fn on_begin_pass(&mut self, ui: &mut egui::Ui) {
+             let ctx = ui.ctx().clone();
+             let viewport = ctx.viewport_id();
++            // TEST BUILD ONLY: without a band, a press in the window's bottom-right corner resizes it, as a control.
++            if std::env::var_os("FRAME_SHADOW_NO_BAND").is_some() {
++                let corner = egui::Rect::from_min_max(ctx.content_rect().max - egui::vec2(24.0, 24.0), ctx.content_rect().max);
++                if ctx.input(|i| i.pointer.primary_pressed() && i.pointer.latest_pos().is_some_and(|pos| corner.contains(pos))) {
++                    ctx.send_viewport_cmd(ViewportCommand::BeginResize(egui::viewport::ResizeDirection::SouthEast));
++                }
++            }
+             let Some(shadow) = self.0.get(viewport) else { return };
+             if !shadow.is_open() {
+                 if let Ok(mut attached) = self.0.attached.lock() {
+@@ -226,7 +238,12 @@ mod demo {
+     }
+ 
+     pub fn main() -> eframe::Result {
+-        let viewport = egui::ViewportBuilder::default().with_inner_size([720.0, 480.0]).with_decorations(false);
++        let mut viewport = egui::ViewportBuilder::default().with_inner_size([720.0, 480.0]).with_decorations(false);
++        // TEST BUILD ONLY: size limits that include the 26 px band, so the compositor should get 400x300 and 900x700.
++        if std::env::var_os("FRAME_SHADOW_LIMITS").is_some() {
++            viewport = viewport.with_min_inner_size([452.0, 352.0]).with_max_inner_size([952.0, 752.0]);
++            println!("size limits: min 452x352, max 952x752 (with the band)");
++        }
+         // wgpu, as the Craft apps draw; `FRAME_SHADOW_GLOW=1` tries eframe's OpenGL renderer.
+         let renderer = if std::env::var_os("FRAME_SHADOW_GLOW").is_some() { eframe::Renderer::Glow } else { eframe::Renderer::Wgpu };
+         println!("renderer: {renderer:?}");
