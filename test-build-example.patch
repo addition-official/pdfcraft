@@ -1,5 +1,5 @@
 diff --git a/crates/window/examples/frame_shadow.rs b/crates/window/examples/frame_shadow.rs
-index ae80dff80..f42238318 100644
+index ae80dff80..34dd715aa 100644
 --- a/crates/window/examples/frame_shadow.rs
 +++ b/crates/window/examples/frame_shadow.rs
 @@ -77,6 +77,11 @@ mod demo {
@@ -14,21 +14,27 @@ index ae80dff80..f42238318 100644
              let shadow = FrameShadow::attach_weak(window, band_for(&SHADOW));
              println!("window {viewport:?}: shadow band {}", if shadow.is_some() { "attached" } else { "not attached (not a Wayland window)" });
              if let (Some(shadow), Ok(mut attached)) = (shadow, self.attached.lock()) {
-@@ -120,6 +125,13 @@ mod demo {
+@@ -120,6 +125,19 @@ mod demo {
          fn on_begin_pass(&mut self, ui: &mut egui::Ui) {
              let ctx = ui.ctx().clone();
              let viewport = ctx.viewport_id();
 +            // TEST BUILD ONLY: without a band, a press in the window's bottom-right corner resizes it, as a control.
 +            if std::env::var_os("FRAME_SHADOW_NO_BAND").is_some() {
 +                let corner = egui::Rect::from_min_max(ctx.content_rect().max - egui::vec2(24.0, 24.0), ctx.content_rect().max);
-+                if ctx.input(|i| i.pointer.primary_pressed() && i.pointer.latest_pos().is_some_and(|pos| corner.contains(pos))) {
++                // By where the button went down, not where the pointer is by the end of the frame.
++                let pressed_in_corner = ctx.input(|i| {
++                    i.events.iter().any(|event| {
++                        matches!(event, egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, .. } if corner.contains(*pos))
++                    })
++                });
++                if pressed_in_corner {
 +                    ctx.send_viewport_cmd(ViewportCommand::BeginResize(egui::viewport::ResizeDirection::SouthEast));
 +                }
 +            }
              let Some(shadow) = self.0.get(viewport) else { return };
              if !shadow.is_open() {
                  if let Ok(mut attached) = self.0.attached.lock() {
-@@ -226,7 +238,12 @@ mod demo {
+@@ -226,7 +244,12 @@ mod demo {
      }
  
      pub fn main() -> eframe::Result {

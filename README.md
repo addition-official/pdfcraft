@@ -5,7 +5,7 @@ resize, maximize/restore and tile/untile with the band enabled, and whether the 
 size limits agree. Needs glibc 2.35 or newer and a Wayland session.
 
 ```
-sha256  f417d4655a017102e220cc6606464273a5e028771d29dc3bf2f6c0af8fdd609d  frame_shadow
+sha256  0d78b33acef490e9d1aa1051e8da41e8e5d9fba38b2fe7e0e85d41b3784d23e5  frame_shadow
 ```
 
 ## Run
@@ -42,7 +42,7 @@ WINIT_CLIENT_INSET_LOG=1 FRAME_SHADOW_GLOW=1 ./frame_shadow 2>&1 | tee glow.log
 
 ## What it is built from
 
-- craft-libs: addition-official/craft-libs `claude/frame-corners-pr` at 1a80b22 (storytold/craft-libs main f8b8b07
+- craft-libs: addition-official/craft-libs `claude/frame-corners-pr` at adc055e (storytold/craft-libs main f8b8b07
   + the shadow commits + the TEMP pin commit), with winit moved to the test-log commit below.
 - winit: addition-official/winit `claude/wayland-client-inset-test-log` at b24ad3a = storytold/winit#74's review
   head 30358ee (a half- or quarter-tiled window has no band) + test-only commits that add the
@@ -57,7 +57,13 @@ Changes since the first build (332010c): half and quarter tiles drop the band (w
 tiled edges; every drag of a window's title bar moves it (the example now hands the kept release back to egui, so
 drags no longer alternate).
 
-Size limits (this build): the values sent are right in every state, with wgpu and glow: min 400x300 / max 900x700
+Band resize by the press (this build): a press in the band starts a resize by where the button went down, not where
+the pointer is by the end of the frame, so a quick inward drag from the band resizes and a quick drag from inside the
+window out into the band does not (craft-window `shadow.rs`, in the PR branch). The no-band control's corner works the
+same way. In weston, 3 of 3 quick inward drags sent `xdg_toplevel.resize` with wgpu and with glow, 0 of 3 from inside
+out, and 3 of 3 quick outward drags of the control.
+
+Size limits (previous build, unchanged here): the values sent are right in every state, with wgpu and glow: min 400x300 / max 900x700
 while floating, 452x352 / 952x752 while maximized, 400x300 / 900x700 again after restore. Neither weston 13 nor labwc
 0.7.1 (both nested, software rendering) enforces them: an interactive resize went down to about 100x71 and up to the
 screen edge, and maximize filled the output past the 900x700 maximum, and the no-band control behaves the same, so
