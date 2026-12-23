@@ -1,16 +1,11 @@
-STATUS: WORKING
-HEAD: addition-official/craft-libs claude/frame-corners-pr 711acd3f0524706a45bfd209a19847c07f6cddfa
+STATUS: DONE
+HEAD: addition-official/craft-libs claude/frame-corners-pr 1a80b22cad2489592272d8686b01b8e57dadb781
 QUESTION: none
-NOTE: Now: KWin follow-up (partial tiling keeps the band in winit#74; example drag every second time). Review follow-ups pushed: winit#74 head 985ec1f (bounds use the saturating band arithmetic + tests; fmt failure was ours, a doc line, fixed), egui#129 head 99adc1f (offscreen pixel tests, wgpu + glow). TEMP now pins winit 985ec1f and egui 4296dac (test-only merge of 99adc1f onto next 600b52a, merge was clean). Replies: status/shadow-review-replies.md (KWin gaps marked).
-NOTE: KWin test build: addition-official/pdfcraft claude/test-build-frame-shadow 332010c, frame_shadow sha256 e01e1b0564602b6562b70aa7d1d10baa042804ab62c6b9f9fce0aa2a3e81b40a (WINIT_CLIENT_INSET_LOG=1 logs configures; FRAME_SHADOW_GLOW=1 for glow; winit from test-only branch claude/wayland-client-inset-test-log 2a9ba3f). Finish steps after merge: status/shadow-pr-prep-finish.md.
-PASS winit: cargo test --lib (226 passed, incl. 2 new bounds tests)
-PASS winit: cargo clippy --all-features --all-targets -D warnings; --no-default-features --features wayland,wayland-dlopen; --features x11
-PASS winit: cargo +nightly fmt -- --check (failed on 294de74 in src/platform/wayland.rs; base 7d7bad8 clean)
-PASS winit: typos on changed files
-PASS egui: cargo fmt --all --check; clippy -D warnings --all-targets --all-features on egui-wgpu and egui_glow
-PASS egui: cargo test -p egui-wgpu --all-features (18 lib) and -p egui_glow --all-features; new pixel tests fail with the clip draw removed
-PASS egui: scripts/lint.py (only the 2 button.rs findings that next has); typos on changed files
-PASS craft-libs (new pins): cargo fmt --check; clippy -D warnings craft-window (shadow, all-targets), craft-ui-shell (frame-shadow), craft-ui-contract
-PASS craft-libs (new pins): cargo test -p craft-window --features shadow (69+1); cargo test -p craft egui_fork (4); example build
-PASS weston 13 nested (wgpu and glow, test build): floating shadow + rounded corners, maximize inset 0 square, restore inset 26, resize configures give surface = suggested + 52, size limits sent without band
-FAIL not run: tile/untile (weston has no tiling), real GPU, KWin (manager's run)
+NOTE: KWin follow-up: winit#74 head 30358ee (band dropped when tiled on any edge; is_stateless and the resize-increment check left as before the PR, same all-four-edges test but older behavior, separate PR); example drag hand-off folded into the example commit; TEMP pins winit 30358ee, egui 4296dac. Replies updated in status/shadow-review-replies.md (KWin gap kept).
+NOTE: Test build: addition-official/pdfcraft claude/test-build-frame-shadow bcdf571, frame_shadow sha256 c04263a7d223c33c0f000a848f11425bc0b2b257e6cfaca6c1e5cb3068ea756e (winit test-log b24ad3a = 30358ee + log with raw tiled edges). Finish steps after merge: status/shadow-pr-prep-finish.md.
+PASS winit 30358ee: cargo test --lib (227 passed; new a_window_tiled_on_any_edge_has_no_band fails with the old all-four-edges logic)
+PASS winit 30358ee: clippy -D warnings --all-features / wayland-only / x11; cargo +nightly fmt -- --check; typos
+PASS craft-libs 1a80b22: cargo fmt --check; clippy -D warnings craft-window (shadow, all-targets), craft-ui-shell (frame-shadow)
+PASS craft-libs 1a80b22: cargo test -p craft-window --features shadow (69+1); cargo test -p craft egui_fork (4)
+PASS weston 13 nested (wgpu and glow, new build): 4 title-bar drags in a row each move the window (old build: every second drag ignored); a click afterwards works; band resizes work each time
+FAIL not run: half/quarter tiling (weston has no tiling; KWin rerun pending), real GPU
