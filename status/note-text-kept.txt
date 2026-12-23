@@ -1,4 +1,4 @@
 STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/note-text-kept 170fdb11b
+HEAD: addition-official/pdfcraft claude/note-text-kept a2b87dda7
 QUESTION: none
-NOTE: Fix and per-route tests written; compiling. The branch commit is an untested snapshot, do not build from it yet.
+NOTE: Fix complete, 17 new tests pass and 16 of them fail on main. Text box tool uses the same card and is covered; its click-away test passes, the other routes are being added to the tests and the window checks. Release build and window checks running.
