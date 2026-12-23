@@ -1,4 +1,49 @@
 STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/note-text-kept a2b87dda7
+HEAD: addition-official/pdfcraft claude/note-text-kept 900c22ff9
 QUESTION: none
-NOTE: Fix complete, 17 new tests pass and 16 of them fail on main. Text box tool uses the same card and is covered; its click-away test passes, the other routes are being added to the tests and the window checks. Release build and window checks running.
+NOTE: Typed comment text is lost only by Cancel; the Text box tool uses the same card and is covered on every route you listed. Test build: claude/test-build-note-text, pdfcraft-note-text-v1.tar.xz, sha256 ce264e0050f0a6e63288e0d2a1aee65b0d93ec1e1d7fc05408fa806521c58086. tools/comments/tool.rs is NOT touched; possible overlap with the comment branches is in tools/comments/bridge.rs, state.rs and composer.rs, and canvas.rs. By upstream rule Undo/Redo still drops unsaved text in the panel's inline editor and note windows. Left gap: × on a note window holding both changed text and a typed reply saves the text but drops the reply (needs a craft-libs change). Clicking an empty part of the page keeps a panel reply or edit open in its box instead of posting it.
+PASS cargo fmt --check
+PASS cargo clippy -D warnings (pdfcraft-ui-egui, all targets)
+PASS 17 new tests, one per route, pass with the fix and all 17 fail on unchanged main
+PASS cargo xtask layers, cargo xtask parity
+PASS Cancel discards [window, X11 + Wayland; passes on main too, nothing to keep]
+PASS Comments panel closed [window, X11 + Wayland; fails on main]
+PASS Comments panel edit: Escape [window, X11 + Wayland; fails on main]
+PASS Ctrl+W asks; Save writes the note [window, X11 + Wayland; fails on main]
+PASS Escape right after the last key, 5 times [window, X11 + Wayland; fails on main]
+PASS File menu opened and closed [window, X11 + Wayland; fails on main]
+PASS Print dialog opened and closed [window, X11 + Wayland; fails on main]
+PASS Select button in the toolbar [window, X11 + Wayland; fails on main]
+PASS another tool from the palette [window, X11 + Wayland; fails on main]
+PASS click elsewhere right after the last key, 5 times [window, X11 + Wayland; fails on main]
+PASS click elsewhere, typed slowly [window, X11 + Wayland; fails on main]
+PASS edit a comment: Escape [window, X11 + Wayland; fails on main]
+PASS edit a comment: click elsewhere [window, X11 + Wayland; fails on main]
+PASS edit a comment: one Undo restores it [window, X11 + Wayland; passes on main too, nothing to keep]
+PASS empty card: Escape creates nothing [window, X11 + Wayland; passes on main too, nothing to keep]
+PASS full screen and back [window, X11 + Wayland; fails on main]
+PASS non-Latin text (Russian keyboard) [window, X11 + Wayland; fails on main]
+PASS note window: Ctrl+W asks, Save writes the text [window, X11 + Wayland; fails on main]
+PASS note window: tab x asks, Save writes the text [window, X11 + Wayland; fails on main]
+PASS note window: text then Escape [window, X11 + Wayland; fails on main]
+PASS note window: two words, Ctrl+W, Save [window, X11 + Wayland; fails on main]
+PASS one Undo removes the posted note [window, X11 + Wayland; passes on main too, nothing to keep]
+PASS page changed and saved there [window, X11 + Wayland; fails on main]
+PASS panel reply: another comment clicked [window, X11 + Wayland; fails on main]
+PASS right-click elsewhere [window, X11 + Wayland; fails on main]
+PASS scrolled away and back [window, X11 + Wayland; fails on main]
+PASS tab switched away and back [window, X11 + Wayland; fails on main]
+PASS text box: Escape [window, X11 + Wayland; fails on main]
+PASS text box: Print dialog [window, X11 + Wayland; fails on main]
+PASS text box: another tool from the toolbar [window, X11 + Wayland; fails on main]
+PASS text box: click elsewhere, long text [window, X11 + Wayland; fails on main]
+PASS text box: click on empty page [window, X11 + Wayland; fails on main]
+PASS text box: keyboard command (zoom in) [window, X11 + Wayland; fails on main]
+PASS text box: menu opened and closed [window, X11 + Wayland; fails on main]
+PASS text box: tab switched away and back [window, X11 + Wayland; fails on main]
+PASS text box: window X asks, Save [window, X11 + Wayland; fails on main]
+PASS window X asks; Save writes the note [window, X11 + Wayland; fails on main]
+PASS note window: typed reply survives Escape, then posts [window, X11 + Wayland; fails on main]
+PASS note window: Save on close waits for the typed reply [window, X11 + Wayland; fails on main]
+PASS packaged binary unpacked from the tarball: fast clicks, text box click-away, window X (X11 + Wayland)
+Not checked: real GPU or KWin, IME, right-to-left and CJK typing in the real window, split view and page edits by hand (tests only), macOS, Windows, a screen reader (the announcement is tested in the accessibility tree), cargo xtask assets/wasm/i18n-report.
