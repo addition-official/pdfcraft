@@ -9,6 +9,7 @@ use egui::{Pos2, pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_render::Annotation;
+use pdfcraft_ui_egui::comments::CommentTool;
 use pdfcraft_ui_egui::{PdfCraftApp, QuickTool};
 
 use crate::support;
@@ -7107,9 +7108,9 @@ fn moving_the_pointer_over_a_page_lays_the_window_out_once_a_frame() {
 }
 
 /// The box the red comment is drawn in, checked to be at `to` in this frame and the ones after it while the page's
-/// redraw is held back, then once it is in.
-fn stays_at(h: &mut Harness<'static, PdfCraftApp>, jobs: &craft::host::ManualJobs, to: egui::Rect, what: &str) {
-    let near = |a: Option<egui::Rect>| a.is_some_and(|a| (a.min - to.min).length() <= 1.5 && (a.max - to.max).length() <= 1.5);
+/// redraw is held back, then once it is in, `within` that many pixels.
+fn stays_at(h: &mut Harness<'static, PdfCraftApp>, jobs: &craft::host::ManualJobs, to: egui::Rect, within: f32, what: &str) {
+    let near = |a: Option<egui::Rect>| a.is_some_and(|a| (a.min - to.min).length() <= within && (a.max - to.max).length() <= within);
     let red = |p: [u8; 4]| p[0] > 180 && p[1] < 90 && p[2] < 90;
     for f in 0..6 {
         h.step();
@@ -7157,7 +7158,7 @@ fn a_comment_dropped_while_a_typed_card_is_open_stays_where_it_went() {
         hold_and_move(&mut h, press, press + by);
         h.drop_at(press + by);
         let to = if resize { egui::Rect::from_min_max(from.min, from.max + by) } else { from.translate(by) };
-        stays_at(&mut h, &jobs, to, if resize { "resized" } else { "moved" });
+        stays_at(&mut h, &jobs, to, 1.5, if resize { "resized" } else { "moved" });
         let after = &h.state().session.get(h.state().views[0].id).unwrap().info.annotations;
         assert!(after.len() > before && after.iter().any(|a| a.contents.as_deref() == Some("typed")), "the card was posted");
     }
@@ -7194,5 +7195,90 @@ fn a_moved_comment_stays_where_it_went_when_another_is_added() {
     let comment = pdfcraft_engine::NewAnnotation { page: 0, shape, style, contents: String::new(), author: "Tester".into() };
     let ctx = h.ctx.clone();
     assert!(h.state_mut().apply_edit(&ctx, pdfcraft_engine::Edit::AddAnnotation(comment)));
-    stays_at(&mut h, &jobs, from.translate(by), "another comment added");
+    stays_at(&mut h, &jobs, from.translate(by), 1.5, "another comment added");
+}
+
+/// The corners of a shape painted from its points are half its line's width further out than the page draws them: at the
+/// zoom of these tests that and the pixel grid come to this at most. A shape shown twice is off by far more.
+const HALF_STROKE: f32 = 8.0;
+
+/// Draws a red rectangle with the Rectangle tool (which hands back to Select), without letting the page be drawn again.
+fn draw_red_rectangle(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
+    h.state_mut().comment_prefs.pinned = false;
+    h.state_mut().quick_tool = QuickTool::Comment(CommentTool::Rectangle);
+    h.run_steps(2);
+    hold_and_move(h, from, to);
+    h.drop_at(to);
+    h.run_steps(3);
+    assert!(h.state().quick_tool == QuickTool::Select, "the tool hands back");
+}
+
+/// A shape just drawn is painted from its points until its page is drawn with it. Dragged before that, it shows once,
+/// where it goes: not also where it was drawn.
+#[test]
+fn a_shape_dragged_right_after_it_is_drawn_shows_once() {
+    let _gpu = crate::gpu();
+    let (mut h, jobs) = held_render_harness();
+    let page = h.state().views[0].page_screen_rect(0).expect("page 1 on screen");
+    let red = |p: [u8; 4]| p[0] > 180 && p[1] < 90 && p[2] < 90;
+    let from = page.left_bottom() + egui::vec2(60.0, -260.0);
+    draw_red_rectangle(&mut h, from, from + egui::vec2(120.0, 90.0));
+    let press = from + egui::vec2(0.0, 25.0);
+    h.hover_at(press);
+    // Rested on, so the page under it is ready; the page itself is still held back.
+    for _ in 0..40 {
+        h.step();
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let was = colour_box(&h.render().unwrap(), red).expect("the shape shows as soon as it is drawn");
+    let by = egui::vec2(160.0, 60.0);
+    h.drag_at(press);
+    for k in 1..=6 {
+        let part = by * (k as f32 / 6.0);
+        h.hover_at(press + part);
+        h.step();
+        let at = colour_box(&h.render().unwrap(), red).expect("the shape shows");
+        let to = was.translate(part);
+        assert!(
+            (at.min - to.min).length() <= HALF_STROKE && (at.max - to.max).length() <= HALF_STROKE,
+            "step {k}: drawn at {at:?}, the pointer puts it at {to:?}"
+        );
+    }
+    h.drop_at(press + by);
+    h.step();
+    let to = colour_box(&h.render().unwrap(), red).expect("the shape shows");
+    assert!((to.min - was.translate(by).min).length() <= HALF_STROKE, "dropped at {to:?}, {was:?} before");
+    stays_at(&mut h, &jobs, to, 1.5, "drawn and dragged at once");
+}
+
+/// A shape just drawn stays on screen while another comment is moved before the page is drawn with either.
+#[test]
+fn a_shape_just_drawn_stays_while_another_comment_is_moved() {
+    let _gpu = crate::gpu();
+    let (mut h, jobs) = held_render_harness();
+    let green = |p: [u8; 4]| p[1] > 120 && p[0] < 60 && p[2] < 60;
+    let red = |p: [u8; 4]| p[0] > 180 && p[1] < 90 && p[2] < 90;
+    let style = pdfcraft_engine::Style {
+        color: [0.0, 0.6, 0.0],
+        opacity: 1.0,
+        width: 2.0,
+        fill: Some([0.0, 0.6, 0.0]),
+        fill_opacity: None,
+        text_opacity: None,
+        border_color: None,
+        border_shape: pdfcraft_engine::BorderShape::Rectangle,
+    };
+    let shape = pdfcraft_engine::Shape::Rectangle { rect: [200.0, 100.0, 240.0, 140.0] };
+    let comment = pdfcraft_engine::NewAnnotation { page: 0, shape, style, contents: String::new(), author: "Tester".into() };
+    let ctx = h.ctx.clone();
+    assert!(h.state_mut().apply_edit(&ctx, pdfcraft_engine::Edit::AddAnnotation(comment)));
+    h.state_mut().views[0].session.comments.clear_selection();
+    support::settle_held(&mut h, &jobs);
+    let page = h.state().views[0].page_screen_rect(0).expect("page 1 on screen");
+    let from = page.left_bottom() + egui::vec2(60.0, -260.0);
+    draw_red_rectangle(&mut h, from, from + egui::vec2(120.0, 90.0));
+    let (drawn, other) = (colour_box(&h.render().unwrap(), red).expect("drawn"), colour_box(&h.render().unwrap(), green).expect("the other"));
+    hold_and_move(&mut h, other.center(), other.center() + egui::vec2(-20.0, 150.0));
+    h.drop_at(other.center() + egui::vec2(-20.0, 150.0));
+    stays_at(&mut h, &jobs, drawn, HALF_STROKE, "another comment moved");
 }

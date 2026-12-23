@@ -313,13 +313,7 @@ impl PdfCraftApp {
                 // drop its highlight now, not on the next frame (which only comes with the next input).
                 view.session.picked_image = None;
                 self.wake.wake();
-                if matches!(edit, Edit::AddAnnotation(_)) {
-                    // A released drawing's raster can come now: it will have the annotation.
-                    view.session.comments.drawings_committed();
-                } else {
-                    // Only a new drawing waits on its raster; any other edit may remove or move it.
-                    view.session.comments.settling.clear();
-                }
+                view.session.comments.drawings_after(&edit, info);
                 view.session.signature_drag.committed(&edit, doc.edit_generation());
                 view.session.move_background.committed(&edit, doc.edit_generation());
                 view.session.comment_cover.committed(&edit, doc.edit_generation());

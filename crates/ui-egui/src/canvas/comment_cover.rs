@@ -309,6 +309,11 @@ impl CommentCover {
         self.settling.iter().chain([&self.active]).filter_map(Preview::drawing).collect()
     }
 
+    /// Whether the comment is laid over its page in this pass, where it goes.
+    pub fn shows(&self, comment: (usize, usize)) -> bool {
+        self.settling.iter().chain([&self.active]).any(|p| p.shown.is_some() && p.comment() == Some(comment))
+    }
+
     /// Lays the previews' pictures over the page `placed`.
     pub fn paint(&self, draw: &Draw<'_>, xf: &PageXform, placed: &PlacedPage) {
         for preview in self.settling.iter().chain([&self.active]) {
