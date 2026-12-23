@@ -1,0 +1,71 @@
+size limits: min 452x352, max 952x752 (with the band)
+[client-inset] size limits: min=LogicalSize { width: 452, height: 352 } max=None (inner min=LogicalSize { width: 452, height: 352 } max=None, inset=0)
+[client-inset] size limits: min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }) (inner min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }), inset=0)
+[client-inset] geometry: surface=720x480 window_geometry=(0, 0) 720x480 inset=0
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=0 surface=720x480 resized=true
+[client-inset] geometry: surface=720x480 window_geometry=(0, 0) 720x480 inset=0
+[client-inset] size limits: min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }) (inner min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }), inset=0)
+[client-inset] size limits: min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }) (inner min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }), inset=0)
+[client-inset] geometry: surface=720x480 window_geometry=(26, 26) 668x428 inset=26
+[client-inset] size limits: min=LogicalSize { width: 400, height: 300 } max=Some(LogicalSize { width: 900, height: 700 }) (inner min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }), inset=26)
+window "FFFF": shadow band attached
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=720x480 resized=false
+=== start: visible 666x426 at 100,14
+=== shrink toward 100x80
+[client-inset] geometry: surface=720x480 window_geometry=(26, 26) 668x428 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=720x480 resized=true
+[client-inset] geometry: surface=577x392 window_geometry=(26, 26) 525x340 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(525), Some(340)) suggested_bounds=None -> inset=26 surface=577x392 resized=true
+[client-inset] geometry: surface=433x303 window_geometry=(26, 26) 381x251 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(381), Some(251)) suggested_bounds=None -> inset=26 surface=433x303 resized=true
+[client-inset] geometry: surface=145x125 window_geometry=(26, 26) 93x73 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(93), Some(73)) suggested_bounds=None -> inset=26 surface=145x125 resized=true
+[client-inset] geometry: surface=145x125 window_geometry=(26, 26) 93x73 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=145x125 resized=true
+=== after shrink: visible 91x71
+=== grow toward 1390x910
+[client-inset] geometry: surface=145x125 window_geometry=(26, 26) 93x73 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=145x125 resized=true
+[client-inset] geometry: surface=442x329 window_geometry=(26, 26) 390x277 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(390), Some(277)) suggested_bounds=None -> inset=26 surface=442x329 resized=true
+[client-inset] geometry: surface=740x533 window_geometry=(26, 26) 688x481 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(688), Some(481)) suggested_bounds=None -> inset=26 surface=740x533 resized=true
+[client-inset] geometry: surface=1335x941 window_geometry=(26, 26) 1283x889 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(1283), Some(889)) suggested_bounds=None -> inset=26 surface=1335x941 resized=true
+[client-inset] geometry: surface=1335x941 window_geometry=(26, 26) 1283x889 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=1335x941 resized=true
+=== after grow: visible 1281x887
+=== maximize
+[client-inset] size limits: min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }) (inner min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }), inset=0)
+[client-inset] geometry: surface=1400x920 window_geometry=(0, 0) 1400x920 inset=0
+[client-inset] configure: maximized=true fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(1400), Some(920)) suggested_bounds=None -> inset=0 surface=1400x920 resized=true
+=== maximized: visible 1398x918 at 0,0
+=== restore
+[client-inset] size limits: min=LogicalSize { width: 400, height: 300 } max=Some(LogicalSize { width: 900, height: 700 }) (inner min=LogicalSize { width: 452, height: 352 } max=Some(LogicalSize { width: 952, height: 752 }), inset=26)
+[client-inset] geometry: surface=1335x941 window_geometry=(26, 26) 1283x889 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=1335x941 resized=true
+=== restored: visible 1281x887 at 100,14
+=== shrink again
+[client-inset] geometry: surface=1335x941 window_geometry=(26, 26) 1283x889 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=1335x941 resized=true
+[client-inset] geometry: surface=1038x737 window_geometry=(26, 26) 986x685 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(986), Some(685)) suggested_bounds=None -> inset=26 surface=1038x737 resized=true
+[client-inset] geometry: surface=740x533 window_geometry=(26, 26) 688x481 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(688), Some(481)) suggested_bounds=None -> inset=26 surface=740x533 resized=true
+[client-inset] geometry: surface=145x125 window_geometry=(26, 26) 93x73 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(93), Some(73)) suggested_bounds=None -> inset=26 surface=145x125 resized=true
+[client-inset] geometry: surface=145x125 window_geometry=(26, 26) 93x73 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=145x125 resized=true
+=== after shrink again: visible 91x71
+=== grow again
+[client-inset] geometry: surface=145x125 window_geometry=(26, 26) 93x73 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=145x125 resized=true
+[client-inset] geometry: surface=442x329 window_geometry=(26, 26) 390x277 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(390), Some(277)) suggested_bounds=None -> inset=26 surface=442x329 resized=true
+[client-inset] geometry: surface=740x533 window_geometry=(26, 26) 688x481 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(688), Some(481)) suggested_bounds=None -> inset=26 surface=740x533 resized=true
+[client-inset] geometry: surface=1335x941 window_geometry=(26, 26) 1283x889 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(Some(1283), Some(889)) suggested_bounds=None -> inset=26 surface=1335x941 resized=true
+[client-inset] geometry: surface=1335x941 window_geometry=(26, 26) 1283x889 inset=26
+[client-inset] configure: maximized=false fullscreen=false tiled(all four)=false tiled_edges=[] suggested_size=(None, None) suggested_bounds=None -> inset=26 surface=1335x941 resized=true
+=== after grow again: visible 1281x887
