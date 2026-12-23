@@ -50,9 +50,9 @@ rendering missed real bugs). A check only counts if it first catches the bug on 
    test finds 9 bad in combined-1). Not yet a PR.
 2. Resize handles: a press 2 or more px off a handle's centre moves the shape while the cursor says resize. On main too.
    Job makes `claude/comment-handle-press` (own PR) and test build combined-3.
-3. Window shadow: FredApps re-reviewed on Dec 21. storytold/winit#74 needs bounded arithmetic in the configure-bounds
-   branch; storytold/egui#129 needs a finished-pixels check on Glow and WGPU. Job is on it; the manager runs the KWin
-   resize/maximize/tile check and posts the replies. `claude/frame-corners-pr` waits on both.
+3. Window shadow: replies to the Dec 21 reviews are posted on storytold/winit#74 (30358ee: also drops the band on windows
+   tiled to a half or a quarter) and storytold/egui#129 (99adc1f). The KWin runs pass on wgpu and glow. New CI on both
+   waits for a maintainer's approval. Next: wait for FredApps; once both merge, follow status/shadow-pr-prep-finish.md.
 4. Two lost-work bugs from the bug hunt (status/bug-hunt-1-report.md): `claude/settings-saved` (settings lost on logout or
    kill) and `claude/note-text-kept` (unposted note text discarded). Jobs requested 2026-12-22.
 5. Ready, waiting for a PR: `claude/tool-back-to-select`, `claude/sharp-ui-text` (v1; v2 with the autohinter not
@@ -85,7 +85,7 @@ rendering missed real bugs). A check only counts if it first catches the bug on 
 | Bookmark goes to the page the page counter shows (also ignores a selection left on another page) | storytold/pdfcraft#10515 from addition-official/pdfcraft `claude/bookmark-current-page` (now 720cb0ef5: added CodeRabbit's on-screen check) | reply to CodeRabbit posted 2026-12-19; 2 workflows wait for a maintainer's approval; a human reviewer |
 | Tools panel least width = the All tools list's own width (names and pin never cut) | addition-official/pdfcraft `claude/tools-min-width` | user testing v3 |
 | Tools panel snap to close (fade + "Let go to close the panel" 49pt past least width, release/click closes, back out 8pt cancels, cancelled press clears) | addition-official/craft-libs `claude/dock-drag-closes` (fc0604f1e, rebased on upstream main 5229d7074 on 2026-12-19; 392 docking tests, clippy, fmt pass). PR text: `pr-dock-drag-closes.md`; prefilled link: `pr-dock-drag-closes-link.txt` | storytold/craft-libs#9981 opened 2026-12-19; a human reviewer. Later: PdfCraft rev bump PR, then PdfCraft PR: Tools `.drag_closes(true)` + min width (claude/tools-min-width; its test must stop short of the snap distance or assert the close) |
-| Window shadow + rounded corners, per window | craft-libs `claude/frame-corners-pr` | storytold/winit#74 and storytold/egui#129 (review fixes in progress) |
+| Window shadow + rounded corners, per window | craft-libs `claude/frame-corners-pr` | storytold/winit#74 and storytold/egui#129 (reviews answered, waiting for the reviewer) |
 | Comment drag shows only one copy | storytold/pdfcraft#9534 (claimed 2026-12-19), `claude/comment-drag-one-copy` | the handle fix, then a PR |
 | Settings survive a logout | job `settings-saved`, `claude/settings-saved` | the job |
 | Typed note text is never lost | job `note-text-kept`, `claude/note-text-kept` | the job |
