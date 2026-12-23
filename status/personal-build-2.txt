@@ -1,4 +1,31 @@
-STATUS: WORKING
-HEAD: addition-official/pdfcraft personal/pdfcraft-2 (not pushed yet)
+STATUS: DONE
+HEAD: addition-official/pdfcraft personal/pdfcraft-2 361cae6ce (packaged program built from 19d47f007; only tests and PERSONAL.md changed after it); craft-libs personal/pdfcraft-2 66525bac8; egui personal/pdfcraft-2 cf4c71e16; winit personal/pdfcraft-2 f7e61676a
 QUESTION: none
-NOTE: Started. Porting the features of build 1 onto upstream main 49dcfc2a199c, then merging the six fixes.
+NOTE: Package: pdfcraft-personal-2.tar.xz alone on claude/test-build-personal-2 (20fcb89dc), sha256 cfac0c0da171ba650abe98c74c002950b2e99dde8c8fb920d2712c127d14b8d3, 88 MB, release build, pdfcraft at the top of its folder, README with click-by-click steps. About shows 0.23.1 (personal.2); main has not raised its number past 0.23.1 but holds the 0.23.2 fixes.
+NOTE: Everything from build 1 is in, nothing left out (none of it was in the base yet), plus the titled panel header drag, which build 1 had and the task did not list. Build 1's three known test failures are gone. claude/comment-handle-press does not contain fix 1; both were merged.
+NOTE: Two bugs that only show with the fixes together were found and fixed here: (1) dropping a shape while a typed note or text box is open, or adding a shape right after a move, threw the shape back to its old place until the page was drawn (fixes 1 and 5); (2) a shape dragged right after it was drawn showed twice on a heavy page, and moving another shape then hid the new one (fixes 1 and 2). Four new tests, each seen to fail without its fix. These belong in the PRs of fix 1 or 2 when they go upstream.
+NOTE: One upstream test was changed, on purpose: main's new min_window test wants a saved 53 pt Tools panel to stay 53 pt, which contradicts the approved least width. It now checks the least width, and that the saved width itself is kept. If the user prefers upstream's rule, say so.
+NOTE: Updates: built with the label personal.2, as build 1 with personal, so the updater can't read its version and never offers a release. Shown by a new test and by reading its code. Not seen against a real newer release: this environment blocks the update servers.
+NOTE: labwc 0.7.1 only: a window whose size plus shadow is exactly the screen's size grows 52 px after being maximized and restored twice, because labwc sends the wrong size. Clean 20 of 20 rounds at another size, and with the shadow off. Worth one try on KWin.
+NOTE: Text in a note card still open when the program is killed is lost (no fix covers that); the README says so.
+PASS cargo fmt --check; clippy -D warnings (pdfcraft-ui-egui, pdfcraft, engine, render, annot, all targets); cargo xtask parity, layers
+PASS cargo test -p pdfcraft-ui-egui on the final code: 711 unit, 1978 integration (9 ignored as on main), 10 others, with all tests the six branches added. One (About contributors) failed in the full run because of a stale build folder of this job and passes after a clean rebuild; the packaged About lists them
+PASS cargo test -p pdfcraft (97), and -p pdfcraft-annot, -render, -engine (run before the last comment fix, which does not touch them)
+PASS craft-libs: behavior, ui-panels, ui-patterns, window (shadow), ui-shell (frame-shadow) 1862; craft egui_fork 4. winit --lib 226. egui: egui-wgpu, egui_glow, egui-winit, eframe 238
+PASS packaged build, drags of a rectangle drawn just before: moved twice in a row, then resized by its bottom handle, fast, slow and jiggling, undone; X11 and Wayland (weston in Xvfb) x plain and heavy page x 100% and 200%, light or dark: 9 sessions, frame by frame by script, 0 frames with a double, a jump, a wrong size or a frame apart from its shape. Build 1 fails the same check (up to 87 bad frames in one drag)
+PASS packaged build, plain page, X11 and Wayland: no pixel of the window changes during a drag except at the shape (build 1 fails)
+PASS draw, then drag at once on the heavy page: rectangle and oval, X11 and Wayland, once in every frame; line lands where dropped
+PASS draw, drag, resize at once, then 3 undos and 3 redos, 2 speeds: Wayland dark, X11 heavy dark
+PASS typed note open, then a shape dragged (plain and jiggling): never jumps, note posted; typed text box, then a handle pressed: text posted, tool back to Select; X11 plain and heavy, Wayland heavy
+PASS Esc mid-drag (3 times), Esc mid-typing, undo and redo of the note, another tool while typing, Cancel; read back from the saved file
+PASS Tools panel dragged closed with a draft open: draft kept; killed with a note open: starts again, saved file whole
+PASS pointer against press: 8 handles x 10 distances, 80 of 80 agree (X11)
+PASS every drawing tool hands back and its shape moves on the next press (rectangle, oval, line, arrow, freehand); pinned: stays on, draws two, outline moves; X11 and Wayland
+PASS Tools panel: least width, hint, back out, Esc, close, reopen, 3 speeds; panel dragged by its header; X11 light and Wayland dark
+PASS bookmarks go to the page box's page, 3 pages, X11 and Wayland
+PASS settings kept after SIGTERM and SIGKILL (3 s idle); same window size after 3 quits and starts; X11 and Wayland
+PASS Wayland window: 3 x maximize and restore, 3 corner resizes, move: corners and shadow right each time, light and dark (weston); tiled to a half, left and top: square, no shadow, exact half (labwc)
+PASS layouts done twice in 5 s of pointer movement: 0 (build 1: 15 and 26)
+PASS text recognition finds its models in the new folder layout
+FAIL on labwc under load, corner and title bar drags moved the window by less than the pointer; all right on weston. Taken for labwc starting the drag late, not proven
+NOT CHECKED: a real GPU, KDE and KWin, 120/144 Hz, HiDPI, a real logout, the pointer's shape on Wayland (weston paints it itself), polygon, cloud and connected lines by hand (tests only), a screen reader, input methods, Windows, macOS, cargo xtask assets/wasm.
