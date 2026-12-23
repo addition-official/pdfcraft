@@ -1,4 +1,5 @@
 STATUS: WORKING
-HEAD: none yet
-QUESTION: none
-NOTE: Started. Reproducing on newest main and measuring first.
+HEAD: pdfcraft claude/no-double-layout (not pushed yet)
+QUESTION: The fix makes the outline around the comment or added text under the pointer visible (the code draws it, but on main it has no size and never shows). Keep it visible? Recommended: yes, and say so in the PR.
+NOTE: Reproduced on main 49dcfc2a1 in a release build: about half of all frames are laid out twice while the pointer moves, and about 7 to 8 ms are added to each. Three causes, all in PdfCraft; no craft-libs change needed. Going with the recommended answer meanwhile.
+NOTE: Causes: (1) the Comments panel header takes another width when measured than when drawn, so with the panel open every second frame is laid out twice even with the pointer still; (2) the page size label, in every frame it shows; (3) the hover outline, whenever the pointer is over a page.
