@@ -285,3 +285,70 @@ fn a_planned_tool_groups_banner_names_the_coming_soon_chip() {
     let label = banner.accesskit_node().label().unwrap_or_default();
     assert_eq!(label, "Items marked Coming soon are not available yet.", "no Ready marker and no milestone wording");
 }
+
+/// Without a document the Tools pane opens at the All tools list's own width, where every tool shows its whole name and
+/// its pin. Its edge, dragged far toward the window edge, stops there: the pane never becomes a sliver that cuts the
+/// names short or hides the pin a hovered row shows.
+#[test]
+fn the_tools_pane_never_goes_narrower_than_its_tool_list() {
+    let mut h = Harness::builder().with_size(egui::vec2(WIDTH, 900.0)).build_eframe(|cc| {
+        crate::support::install_runtime(&cc.egui_ctx);
+        let mut app = crate::control::new_app();
+        app.set_option(&egui::Context::default(), "language", "en").unwrap();
+        app
+    });
+    h.run_steps(6);
+    let pane = |h: &Harness<'static, PdfCraftApp>| {
+        h.query_all_by(|n| n.role() == Role::TabPanel && n.label().as_deref() == Some("All tools"))
+            .next()
+            .map(|n| n.rect())
+            .expect("the Tools pane shows")
+    };
+    // The list's own width, at which the pane opens without a document.
+    let list = pane(&h);
+    let edge = h
+        .query_all_by(|n| n.role() == Role::Splitter)
+        .map(|n| n.rect())
+        .filter(|r| (r.center().x - list.right()).abs() < 6.0 && r.height() > list.height() / 2.0)
+        .map(|r| r.center())
+        .next()
+        .expect("the pane's edge");
+    h.hover_at(edge);
+    h.run_steps(1);
+    let press = |pressed: bool, pos: egui::Pos2| egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    h.event(press(true, edge));
+    h.run_steps(1);
+    let to = egui::pos2(list.left() + 8.0, edge.y);
+    for step in 1..=8 {
+        h.hover_at(edge + (to - edge) * (step as f32 / 8.0));
+        h.run_steps(1);
+    }
+    h.event(press(false, to));
+    h.run_steps(4);
+    let narrow = pane(&h);
+    assert!(narrow.width() >= list.width() - 0.5, "the pane {narrow:?} stays as wide as its tool list {list:?}");
+    // A hovered row with a long name shows its pin, after the name, inside the pane.
+    for name in ["Use a certificate", "Organize pages"] {
+        let row = h
+            .query_all_by(|n| n.role() == Role::ListItem && n.label().as_deref() == Some(name))
+            .map(|n| n.rect())
+            .find(|r| narrow.contains(r.center()))
+            .unwrap_or_else(|| panic!("the {name} row shows"));
+        h.hover_at(row.center());
+        h.run_steps(3);
+        let pin = h
+            .query_all_by(|n| n.label().is_some_and(|label| label == "Pin to Home" || label == "Unpin from Home"))
+            .map(|n| n.rect())
+            .find(|r| (r.center().y - row.center().y).abs() < row.height() / 2.0)
+            .unwrap_or_else(|| panic!("the hovered {name} row shows its pin"));
+        assert!(
+            narrow.contains(pin.left_center()) && narrow.contains(pin.right_center()),
+            "the {name} row's pin {pin:?} shows inside the pane {narrow:?}"
+        );
+    }
+}
