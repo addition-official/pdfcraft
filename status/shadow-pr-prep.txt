@@ -1,12 +1,14 @@
-STATUS: WORKING
-HEAD: addition-official/craft-libs claude/frame-corners-pr 1a80b22cad2489592272d8686b01b8e57dadb781
+STATUS: DONE
+HEAD: addition-official/craft-libs claude/frame-corners-pr adc055ef79503e7fdab97dbfae72c5909117c6bc
 QUESTION: none
-NOTE: Now: band resize decided from the press position, not the latest pointer position (shadow.rs). Size limits: test build only got FRAME_SHADOW_LIMITS=1 (min 452x352, max 952x752 with the band) and a FRAME_SHADOW_NO_BAND=1 control. Limits sent are right in every state (400x300/900x700 floating, 452x352/952x752 maximized, 400x300/900x700 after restore), but weston 13 and labwc 0.7.1 enforce neither, with or without the band, and maximize fills the output past the max; KWin must show the stop. Reply sentence corrected; KWin gap kept.
-NOTE: Test build: addition-official/pdfcraft claude/test-build-frame-shadow a3f816d, frame_shadow sha256 f417d4655a017102e220cc6606464273a5e028771d29dc3bf2f6c0af8fdd609d (test-only example changes in test-build-example.patch). Logs: status/shadow-pr-prep/review/limits-*.log. Finish steps after merge: status/shadow-pr-prep-finish.md.
+NOTE: Band resize now goes by where the button went down (PointerButton press pos), latest_pos only for the cursor; folded into the craft-window commit, test added; other latest_pos use in the branch is only the example's synthetic release position after a move (decides nothing). winit and the replies untouched.
+NOTE: Test build: addition-official/pdfcraft claude/test-build-frame-shadow 1a2822c, frame_shadow sha256 0d78b33acef490e9d1aa1051e8da41e8e5d9fba38b2fe7e0e85d41b3784d23e5 (FRAME_SHADOW_LIMITS and FRAME_SHADOW_NO_BAND kept; control fixed the same way). Finish steps: status/shadow-pr-prep-finish.md.
 PASS winit 30358ee: cargo test --lib (227 passed; new a_window_tiled_on_any_edge_has_no_band fails with the old all-four-edges logic)
 PASS winit 30358ee: clippy -D warnings --all-features / wayland-only / x11; cargo +nightly fmt -- --check; typos
-PASS craft-libs 1a80b22: cargo fmt --check; clippy -D warnings craft-window (shadow, all-targets), craft-ui-shell (frame-shadow)
-PASS craft-libs 1a80b22: cargo test -p craft-window --features shadow (69+1); cargo test -p craft egui_fork (4)
+PASS craft-libs adc055e: cargo fmt --check; clippy -D warnings craft-window (shadow, all-targets), craft-ui-shell (frame-shadow)
+PASS craft-libs adc055e: cargo test -p craft-window --features shadow (70+1); cargo test -p craft egui_fork (4)
+PASS craft-libs adc055e: new a_resize_goes_by_where_the_press_was_not_where_the_pointer_went fails with the old latest-position logic; cargo test -p craft-ui-shell --features frame-shadow (305)
+PASS weston 13 nested (wgpu and glow, WAYLAND_DEBUG): 3/3 quick inward drags from the band send xdg_toplevel.resize, 0/3 quick drags from inside out into the band; no-band control 3/3 quick outward
 PASS weston 13 nested (wgpu and glow, new build): 4 title-bar drags in a row each move the window (old build: every second drag ignored); a click afterwards works; band resizes work each time
 PASS weston 13 and labwc 0.7.1 nested (wgpu and glow): size limits sent match the band in effect (log + WAYLAND_DEBUG set_min_size/set_max_size)
 FAIL not shown: a window stopping at its min/max (neither nested compositor enforces limits, control without band the same); half/quarter tiling and limits on a real GPU are the KWin run
