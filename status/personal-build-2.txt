@@ -1,6 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft personal/pdfcraft-2 361cae6ce (packaged program built from 19d47f007; only tests and PERSONAL.md changed after it); craft-libs personal/pdfcraft-2 66525bac8; egui personal/pdfcraft-2 cf4c71e16; winit personal/pdfcraft-2 f7e61676a
 QUESTION: none
+NOTE: Follow-up in progress: a click without moving after the shadow band appears or disappears lands 26 px off (found on KWin). The package below does not have the fix yet.
 NOTE: Package: pdfcraft-personal-2.tar.xz alone on claude/test-build-personal-2 (20fcb89dc), sha256 cfac0c0da171ba650abe98c74c002950b2e99dde8c8fb920d2712c127d14b8d3, 88 MB, release build, pdfcraft at the top of its folder, README with click-by-click steps. About shows 0.23.1 (personal.2); main has not raised its number past 0.23.1 but holds the 0.23.2 fixes.
 NOTE: Everything from build 1 is in, nothing left out (none of it was in the base yet), plus the titled panel header drag, which build 1 had and the task did not list. Build 1's three known test failures are gone. claude/comment-handle-press does not contain fix 1; both were merged.
 NOTE: Two bugs that only show with the fixes together were found and fixed here: (1) dropping a shape while a typed note or text box is open, or adding a shape right after a move, threw the shape back to its old place until the page was drawn (fixes 1 and 5); (2) a shape dragged right after it was drawn showed twice on a heavy page, and moving another shape then hid the new one (fixes 1 and 2). Four new tests, each seen to fail without its fix. These belong in the PRs of fix 1 or 2 when they go upstream.
