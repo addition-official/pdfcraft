@@ -48,7 +48,7 @@ New `crates/ui-egui/tests/it/comment_typing.rs`, 17 tests, one per route. All 17
 ## Verification
 
 - `cargo fmt --check`, `cargo clippy -p pdfcraft-ui-egui --all-targets -- -D warnings`: clean.
-- `cargo test -p pdfcraft-ui-egui`: running
+- `cargo test -p pdfcraft-ui-egui`: all pass on the final commit (lib 681, tests/it 1,934 with 9 ignored as before, and the other test binaries)
 - `cargo xtask layers`, `cargo xtask parity`: pass.
 - The new test file against `main`'s code: 17 of 17 fail.
 - In a real window: a release build on Xvfb (X11) and under weston nested in Xvfb (Wayland), driven with xdotool, then saved and the file read back. 39 checks on each, all pass: click and Escape right after the last key (5 times each), slow typing, long text, Russian text, Cancel, an empty card, one Undo, editing a comment, another tool from the toolbar and the palette, a menu, the Print dialog, closing the Comments panel, page change, scroll, full screen, tab switch, right-click, Ctrl+W, the tab's × and the window's ×, a panel reply and edit, and a note's pop-up. The Text box tool has its own run of the click, tool, dialog, menu, command, tab and window routes.
