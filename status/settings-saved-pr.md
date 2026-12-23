@@ -48,7 +48,7 @@ Ran, on Linux:
 - `cargo test -p pdfcraft-ui-egui`: no failures (681 unit and 1922 integration tests pass). `main` has no failures either.
 - `cargo xtask layers`, `cargo xtask parity`, and `cargo check` of the web app for wasm32: pass.
 - The release build in Xvfb and in weston, driven with real mouse and keyboard input: 13 changed settings, 2 seconds idle, then SIGTERM and SIGKILL. All 13 were there after a restart, in all four runs. `main` kept 5 to 7, and only because one 30-second autosave fell inside the run.
-- Time from the last change to the kill: at 0 s the last change is lost, at 0.5 s it varies, at 1 s it was nearly always kept, from 2 s it was always kept.
+- Time from the last change to the kill: at 0 s the last change is lost, at 0.5 s it varies, at 1 s it was usually kept, from 2 s it was always kept.
 - 60 idle seconds after a change: no writes and no wake-ups of the main thread, as on `main`. Three quick changes were one write.
 - SIGKILL at each sync and rename inside a save: `config.toml` stayed whole every time. A small temporary file can stay behind.
 - Read-only folder and full disk: the app keeps running and logs the failure. The change is saved once there is space again.

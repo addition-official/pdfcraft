@@ -11,7 +11,7 @@ PASS Wayland (weston), same, SIGTERM: 13/13 kept (unchanged main: FAIL, 5/13)
 PASS Wayland, same, SIGKILL with Preferences still open: 13/13 kept (unchanged main: not run; its 3-change SIGKILL run lost all)
 FAIL kill 0 s after the last change: the last 1-3 changes are lost (expected, not required)
 FAIL kill 0.5 s after: sometimes all kept, sometimes the last 1-2 lost (expected, not required)
-FAIL kill 1 s after: all kept in 10 of 13 runs; 3 runs on a heavily loaded machine lost the last 1-2 (in one, a missed drag could not be ruled out)
+FAIL kill 1 s after: all kept in 9 of 12 runs; 3 runs on a heavily loaded machine lost the last 1-2 (in one, a missed drag could not be ruled out)
 PASS kill 2 s after: all kept (8 of 8 runs, X11 and Wayland, SIGTERM and SIGKILL)
 PASS kill 3 s after: all kept (8 of 8 runs; unchanged main lost all 3 changes in 4 of 4)
 PASS changes close together: 3 quick changes = 1 write
