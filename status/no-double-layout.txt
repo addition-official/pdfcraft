@@ -1,4 +1,20 @@
-STATUS: WORKING
-HEAD: pdfcraft claude/no-double-layout 8296b31cd
-QUESTION: none (the one about the hover outline is withdrawn)
-NOTE: The outline looked wrong once visible (it blinks on a click, and added text gets two frames), so the calls that never drew it are removed instead: nothing looks different from main. Final package is building; window checks run on it next.
+STATUS: DONE
+HEAD: pdfcraft claude/no-double-layout 8296b31cd (3 commits on upstream main 49dcfc2a1, merges clean into newer main); no craft-libs branch, none is needed
+QUESTION: none
+NOTE: Test build: pdfcraft-no-double-layout.tar.xz alone on claude/test-build-no-double-layout (c947d60aa), sha256 79ee05ec67c9ecd488a9d6b6cec1c305dd4b4ec18cb6ddafcde79fbf8ef6ab3e, release build of 8296b31cd, README inside. PR text: status/no-double-layout-pr.md.
+NOTE: Cause, all in PdfCraft: (1) the Comments panel header had another width when measured than when drawn: every second frame twice while the panel is open, even with the mouse still; (2) the page size label counted as new panel content while it showed; (3) an outline for the comment or added text under the pointer sat in the layout, never drawn: every second frame while the pointer is over the page.
+NOTE: Cost in a release build of main: 50 to 53% of frames laid out twice while the pointer moves (15 to 17 a second at about 32 frames a second), 6.6 to 7.8 ms more each (about 8 -> 16 ms). With the fix: 0%, except the first frame of the page size label.
+NOTE: 18 frames in a row not reproduced in the window (longest there: 7). A test on main gives 8 of 8 frames in a row with the page size label showing, so that is the likely reason.
+NOTE: The outline (3) is removed, not made visible: shown, it blinks on a click and gives added text two frames (pictures in status/no-double-layout/). Making it show well would be its own change.
+NOTE: Count reruns: RUST_LOG=info,craft_ui::rerun=debug ./pdfcraft file.pdf 2> log.txt, then grep -c "asks for a rerun" log.txt. The label's one first-frame rerun is asked of egui directly and is not in that log.
+NOTE: Three existing tests had come to depend on the extra passes (the test clock moves per pass) and were adjusted; they pass on main too. Reasons are in the PR text.
+NOTE: Existing work: craft-libs 7597ac477 (craft-libs PR 10001, merged after PdfCraft's pin) reads as easing (2) and (3), not (1); not tried. craft-libs PR 3435 (open) is near. craft-libs issue 3182 not touched. Only the first pages of the issue searches were read.
+PASS cargo fmt --check; clippy -p pdfcraft-ui-egui --all-targets -D warnings
+PASS cargo test -p pdfcraft-ui-egui on the final commit: 711 unit, 1928 integration, 10 others (1 and 9 ignored)
+PASS 4 new tests: fail on main, pass with the fix; two check places in the first frame (header buttons, page size label)
+PASS packaged build, X11 and Wayland (weston nested in Xvfb), plain and heavy page x 100% and 200% x light and dark, 16 sessions (fast sweep, slow line, jiggle, corner drag, hover on and off 3 times), 12,261 frames, whole window, by script: no change away from the pointer except the dragged rectangle itself; 1 rerun logged per session (main, 4 X11 sessions: 290 to 401)
+PASS packaged build, break-it (X11): quick hops between buttons, Comments panel closed and opened, Esc mid-drag, undo, redo, window resized 5 times, tabs switched: no crash, same moments flagged as on main
+PASS looks, packaged build against main, pixel for pixel identical: 14 of 14 screenshots (4 session ends, comment hover, added text hover, floating Comments panel, break-it stages)
+PASS floating Comments panel (X11): 1 rerun in 3 s of pointer movement (main 44)
+NOT CHECKED: real GPU (software rendering only), KDE, 120/144 Hz, HiDPI, Windows, macOS, a screen reader, cargo xtask checks; break-it and floating panel on Wayland; frame times of the final commit (measured before the outline was removed)
+REPORT (main too, not changed): a message card replaced by one with the same words is gone for a moment in between; a resized comment still shows at its old size until release (has its own fix)

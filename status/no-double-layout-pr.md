@@ -50,7 +50,18 @@ Three existing tests counted frames against the test clock, which moves on with 
 
 ## Verification
 
-@@VERIFY@@
+Ran, on Linux:
+
+- `cargo fmt --check`, `cargo clippy -p pdfcraft-ui-egui --all-targets -- -D warnings`.
+- `cargo test -p pdfcraft-ui-egui`: 711 unit and 1928 integration tests, and the crate's other test programs, pass (1 and 9 ignored).
+- A release build in a real window under Xvfb and under weston: fast sweeps, a slow line, small jiggles and a corner drag, on a plain and a busy page, at 100% and 200%, light and dark. 16 recordings, 12,261 frames, the whole window checked by script: nothing changed away from the pointer except the dragged rectangle. One layout rerun is logged per session; four of the same sessions on `main` log 290 to 401.
+- 14 screenshots compared with `main` (the ends of those sessions, hovering a comment, hovering added text, a floating Comments panel, undo and redo, a resized window, switched tabs): identical pixel for pixel.
+
+The times and shares in the table were measured before the outline calls were removed (they were placed at a rect then, which also ends the reruns).
+
+Did not run: other operating systems, a real GPU, KDE, a screen reader, the repository-wide `cargo xtask` checks.
+
+To count reruns: `RUST_LOG=info,craft_ui::rerun=debug`, then count the lines with "asks for a rerun".
 
 ## Accessibility
 
