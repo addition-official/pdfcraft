@@ -30,6 +30,7 @@ use egui::{pos2, vec2};
 mod bridge;
 pub(crate) mod colours;
 mod composer;
+mod drafts;
 mod geometry;
 mod menu;
 mod overlay;
@@ -41,9 +42,10 @@ mod tool;
 use bridge::hover_tip;
 /// The comment thread of the annotation at `(page, index)`: the key the Comments panel files it under.
 pub use bridge::thread_id;
-pub(crate) use bridge::{PageMap, delete_selected, id_of, key_of, kind_of, parts, pdf_date_seconds, rgb8};
+pub(crate) use bridge::{PageMap, delete_selected, id_of, key_of, kind_of, parts, pdf_date_seconds, rgb8, thread_key};
 pub(crate) use colours::{RecentColours, border_choice, fill_choice, palette, to_rgb};
 pub(crate) use composer::composer;
+pub(crate) use drafts::{announce_posted, panel_edit, panel_reply};
 pub(crate) use geometry::caret_snap;
 pub(crate) use geometry::page_rotation;
 #[cfg(test)]

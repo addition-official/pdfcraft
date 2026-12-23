@@ -24,7 +24,7 @@ pub(crate) fn note_escape(ctx: &egui::Context, pressed: bool) {
     }
 }
 
-fn escape_in_frame(ctx: &egui::Context) -> bool {
+pub(crate) fn escape_in_frame(ctx: &egui::Context) -> bool {
     let seen = ctx.data(|d| d.get_temp::<u64>(escape_id()));
     seen.is_some_and(|at| ctx.cumulative_frame_nr().saturating_sub(at) <= 2)
 }

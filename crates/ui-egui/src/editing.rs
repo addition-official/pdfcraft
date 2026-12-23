@@ -239,6 +239,10 @@ impl PdfCraftApp {
     /// [`Self::apply_edit`], returning why it failed (already shown to the user).
     fn try_apply_edit(&mut self, ctx: &egui::Context, edit: Edit) -> Result<(), pdfcraft_engine::EditError> {
         let Some((i, id)) = self.active_ids() else { return Err(pdfcraft_engine::EditError::NoDocument) };
+        // What is typed for a comment goes to its place before that place moves.
+        if moves_comments(&edit) {
+            self.post_comment_typing(ctx, i);
+        }
         // Taken whatever happens to this edit, so it never carries over to another.
         let across_pages = std::mem::take(&mut self.views[i].session.marks_across_pages).filter(|_| annotated_pages(&edit).is_some());
         let label = edit.label();
@@ -634,6 +638,7 @@ impl PdfCraftApp {
 
     fn process_pending_edits_inner(&mut self, ctx: &egui::Context) -> bool {
         let Some(i) = self.active else { return true };
+        self.settle_comment_cards(ctx, i);
         // Split view: the other pane's tab can hold an edit too (its field committed when the
         // click that brought this pane forward took the focus). It goes in first, as it came first.
         let queued = self.views.get(i).is_some_and(|v| v.session.pending_edit.is_some());
@@ -1727,6 +1732,7 @@ impl PdfCraftApp {
                 || v.session.content.draft.is_some()
                 || v.session.line_editor.as_ref().is_some_and(|ed| ed.has_changes())
                 || v.session.fill_text.as_ref().is_some_and(|t| !t.text.trim().is_empty())
+                || self.comment_typing(v)
         });
         if self.active != Some(i) {
             if !typing {
@@ -1734,7 +1740,10 @@ impl PdfCraftApp {
             }
             self.active = Some(i);
         }
-        self.commit_form_typing(ctx) && self.commit_open_fill_text(ctx, i, id) && self.commit_open_text_edits(ctx, i, id)
+        self.commit_form_typing(ctx)
+            && self.commit_open_fill_text(ctx, i, id)
+            && self.commit_open_text_edits(ctx, i, id)
+            && self.post_comment_typing(ctx, i)
     }
 
     /// The Edit a PDF ▸ Text boxes (new text, and a paragraph open for editing) commit on
@@ -1842,6 +1851,7 @@ impl PdfCraftApp {
             || v.session.forms.focus.as_ref().is_some_and(|f| crate::forms_ui::draft_edit(f, &doc.form).is_some())
             || v.session.fill_text.as_ref().is_some_and(|t| !t.text.trim().is_empty())
             || new_text_typed(v)
+            || self.comment_typing(v)
             || v.session.line_editor.as_ref().map_or_else(|| false, |ed| ed.has_unsaved_text())
     }
 }
@@ -2003,6 +2013,25 @@ fn annotated_pages(edit: &Edit) -> Option<Vec<usize>> {
         })
         .collect::<Option<_>>()?;
     (!pages.is_empty()).then_some(pages)
+}
+
+/// Whether `edit` moves or removes pages, or comments besides one the user deletes.
+fn moves_comments(edit: &Edit) -> bool {
+    match edit {
+        Edit::Batch { edits, .. } => edits.iter().any(|e| moves_comments(e) || matches!(e, Edit::DeleteAnnotation { .. } | Edit::EraseInk { .. })),
+        Edit::DeletePages { .. }
+        | Edit::MovePages { .. }
+        | Edit::ReversePages { .. }
+        | Edit::InsertBlankPage { .. }
+        | Edit::DuplicatePages { .. }
+        | Edit::SpawnTemplate { .. }
+        | Edit::ReplacePages { .. }
+        | Edit::InsertPagesFrom { .. }
+        | Edit::Flatten { .. }
+        | Edit::RemoveHidden { .. }
+        | Edit::Sanitize => true,
+        _ => false,
+    }
 }
 
 /// Whether `edit` is a form-related modification.

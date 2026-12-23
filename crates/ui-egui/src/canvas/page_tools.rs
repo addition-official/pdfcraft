@@ -561,6 +561,10 @@ impl ToolFinish {
         if let Some(tool @ QuickTool::Comment(_)) = self.text_tool {
             let geo = cx.geometry();
             let hidden = cx.doc.comments_hidden();
+            if self.text_finished {
+                // Replace Text opens its card for the words just selected; one still holding typing is posted first.
+                session.comments.set_card_aside(cx.info);
+            }
             for placed in cx.pages {
                 let xf = geo.xform_of(placed);
                 let page_cx = comments::PageCx { page: placed.page, xf: &xf, info: cx.info, prefs: cx.comment_prefs, allowed: cx.allowed, hidden };
