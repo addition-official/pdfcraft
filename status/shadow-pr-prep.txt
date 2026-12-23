@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/craft-libs claude/frame-corners-pr 1a80b22cad2489592272d8686b01b8e57dadb781
 QUESTION: none
-NOTE: KWin follow-up: winit#74 head 30358ee (band dropped when tiled on any edge; is_stateless and the resize-increment check left as before the PR, same all-four-edges test but older behavior, separate PR); example drag hand-off folded into the example commit; TEMP pins winit 30358ee, egui 4296dac. Replies updated in status/shadow-review-replies.md (KWin gap kept).
+NOTE: Now: size-limit check in the test build (FRAME_SHADOW_LIMITS=1). KWin follow-up: winit#74 head 30358ee (band dropped when tiled on any edge; is_stateless and the resize-increment check left as before the PR, same all-four-edges test but older behavior, separate PR); example drag hand-off folded into the example commit; TEMP pins winit 30358ee, egui 4296dac. Replies updated in status/shadow-review-replies.md (KWin gap kept).
 NOTE: Test build: addition-official/pdfcraft claude/test-build-frame-shadow bcdf571, frame_shadow sha256 c04263a7d223c33c0f000a848f11425bc0b2b257e6cfaca6c1e5cb3068ea756e (winit test-log b24ad3a = 30358ee + log with raw tiled edges). Finish steps after merge: status/shadow-pr-prep-finish.md.
 PASS winit 30358ee: cargo test --lib (227 passed; new a_window_tiled_on_any_edge_has_no_band fails with the old all-four-edges logic)
 PASS winit 30358ee: clippy -D warnings --all-features / wayland-only / x11; cargo +nightly fmt -- --check; typos
