@@ -21,7 +21,7 @@ None of these was in the base yet.
 | The Tools panel never gets narrower than its tool list | pdfcraft `claude/tools-min-width` (`7f1c8586b`) | merged; main now has its own rule that narrows panels in a small window, so the two are combined (below) |
 | The Tools panel closes when its edge is dragged far past that | craft-libs `claude/dock-drag-closes` (`458077217`) and `claude/dock-drag-closes-on-pdfcraft-pin` (`af6d3ec83`); the switch is build 1's `1728c2f72` | the ready-made port of the first commit, then the six review fixes |
 | A titled panel header drags its panel from its empty room | craft-libs `claude/titled-header-drag` (`b229ceeb0`) | picked, small conflicts |
-| Window shadow and rounded corners (Wayland, PdfCraft's own title bar) | craft-libs `claude/frame-corners-pr` (3 commits up to `7d895f3da`), egui `claude/window-corner-radius` (`99adc1ff`), winit `claude/wayland-client-inset` (`30358ee5`); the switch is build 1's `8c043ef00` | picked onto the revisions the base pins. Newer than build 1: no shadow band on a window tiled to a half or a quarter of the screen |
+| Window shadow and rounded corners (Wayland, PdfCraft's own title bar) | craft-libs `claude/frame-corners-pr` (3 commits up to `7d895f3da`), egui `claude/window-corner-radius` (`99adc1ff`), winit `claude/wayland-client-inset` (`7f976c6a`); the switch is build 1's `8c043ef00` | picked onto the revisions the base pins. Newer than build 1: no shadow band on a window tiled to a half or a quarter of the screen, and a click without moving the mouse lands right after the band comes or goes |
 
 ### The six fixes
 
@@ -78,7 +78,7 @@ offer the official release, and one click would replace it. Always set the label
 |---|---|---|
 | craft-libs | `personal/pdfcraft-2` | storytold/craft-libs `3d597d241` (the base's pin) + titled header drag + dock drag closes (7 commits) + the shadow (3 commits) + the egui and winit pins + one commit with what the ports need at this older base |
 | egui | `personal/pdfcraft-2` | storytold/egui `c4550042` (the base's pin) + `WindowFrame` (egui#129, 3 commits) |
-| winit | `personal/pdfcraft-2` | storytold/winit `3fd7ae64` (the base's pin) + client inset (winit#74, 4 commits) |
+| winit | `personal/pdfcraft-2` | storytold/winit `3fd7ae64` (the base's pin) + client inset (winit#74, 5 commits) |
 | pdfcraft | `personal/pdfcraft-2` | the base + the merges above + the switches + the pins + the workflow + this file |
 
 Every craft-libs, egui and winit `rev` in `Cargo.toml` (and in the few crate `Cargo.toml` files that name craft-libs)
