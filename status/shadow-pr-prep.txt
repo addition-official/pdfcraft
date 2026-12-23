@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/craft-libs claude/frame-corners-pr 711acd3f0524706a45bfd209a19847c07f6cddfa
 QUESTION: none
-NOTE: Review follow-ups pushed: winit#74 head 985ec1f (bounds use the saturating band arithmetic + tests; fmt failure was ours, a doc line, fixed), egui#129 head 99adc1f (offscreen pixel tests, wgpu + glow). TEMP now pins winit 985ec1f and egui 4296dac (test-only merge of 99adc1f onto next 600b52a, merge was clean). Replies: status/shadow-review-replies.md (KWin gaps marked).
+NOTE: Now: KWin follow-up (partial tiling keeps the band in winit#74; example drag every second time). Review follow-ups pushed: winit#74 head 985ec1f (bounds use the saturating band arithmetic + tests; fmt failure was ours, a doc line, fixed), egui#129 head 99adc1f (offscreen pixel tests, wgpu + glow). TEMP now pins winit 985ec1f and egui 4296dac (test-only merge of 99adc1f onto next 600b52a, merge was clean). Replies: status/shadow-review-replies.md (KWin gaps marked).
 NOTE: KWin test build: addition-official/pdfcraft claude/test-build-frame-shadow 332010c, frame_shadow sha256 e01e1b0564602b6562b70aa7d1d10baa042804ab62c6b9f9fce0aa2a3e81b40a (WINIT_CLIENT_INSET_LOG=1 logs configures; FRAME_SHADOW_GLOW=1 for glow; winit from test-only branch claude/wayland-client-inset-test-log 2a9ba3f). Finish steps after merge: status/shadow-pr-prep-finish.md.
 PASS winit: cargo test --lib (226 passed, incl. 2 new bounds tests)
 PASS winit: cargo clippy --all-features --all-targets -D warnings; --no-default-features --features wayland,wayland-dlopen; --features x11
