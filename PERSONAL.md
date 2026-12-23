@@ -48,8 +48,16 @@ Things that only come up with all of it together:
   until the page was drawn again. An edit that only adds a comment now leaves the previews alone. The same happened when
   a shape was drawn right after another one was moved. Tests: `a_comment_dropped_while_a_typed_card_is_open_stays_where_it_went`,
   `a_moved_comment_stays_where_it_went_when_another_is_added`.
+- **Fix 1 with fix 2** (`tools/comments/state.rs` `drawings_after`, `overlay.rs`, `CommentCover::shows`): a shape just drawn
+  is painted from its points until its page is drawn with it. Since the tool hands back to Select, it can be dragged at
+  once, and on a heavy page it then showed twice. Its drag preview now takes over. Moving another comment meanwhile also
+  no longer takes the new shape off the screen. Tests: `a_shape_dragged_right_after_it_is_drawn_shows_once`,
+  `a_shape_just_drawn_stays_while_another_comment_is_moved`.
 - **Least width with main's small-window rule** (`panels/side_panels.rs`, `panel_limits`): Tools keeps the width of its
   list, unless the window is too narrow for the open panels and the page; then main's rule narrows it.
+  Main's new test `a_wide_window_keeps_the_saved_narrow_tools_width` asked for the opposite (a saved 53 pt panel stays 53 pt),
+  so here it is `a_wide_window_shows_the_tool_list_whole_over_a_narrower_saved_width`. This is the one upstream test whose
+  expectation was changed.
 - The test of the least width also checks that the panel closes when its edge is let go far past it. In build 1 it was a
   known failure.
 
@@ -59,7 +67,8 @@ The shadow is only on Wayland with PdfCraft's own title bar; `PDFCRAFT_FRAME_SHA
 ## Updates
 
 The build is compiled with `PDFCRAFT_BUILD_LABEL=personal.2`, as build 1 was with `personal`. PdfCraft's updater can't
-read the version "0.23.1 (personal.2)" as a release number, so it never offers an update, neither at start nor from
+read the version "0.23.1 (personal.2)" as a release number (test: `a_labelled_build_is_never_offered_a_release`), so it
+never offers an update, neither at start nor from
 Help, Check for updates, and so never replaces this build with an official release. A build **without** the label would
 offer the official release, and one click would replace it. Always set the label.
 
@@ -79,6 +88,13 @@ How the ports differ from the original branches: this craft-libs has no widened 
 scrolling dock columns, so the edge's click sense and the snap are set on the plain ones. This egui has no frame skipping
 for extra windows, so the review fix "frame in `LastPaint`" has nothing to attach to; the repaint when the frame changes
 is kept. CHANGELOG entries were not carried over.
+
+## Known limits
+
+- Text in a note card that is still open is lost when the program is killed or crashes; every other way out keeps it.
+- On labwc 0.7.1, a window whose size plus the shadow is exactly the screen's size comes back 52 px bigger after it is
+  maximized and restored twice: labwc sends the wrong size then. Any other size is fine, and weston is fine at all sizes.
+- The package needs glibc 2.39 or newer, as build 1's did.
 
 ## Not in it (not decided)
 
