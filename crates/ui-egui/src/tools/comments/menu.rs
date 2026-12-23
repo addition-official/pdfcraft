@@ -149,13 +149,8 @@ pub(crate) fn context_rows(ui: &mut egui::Ui, cx: CommentMenuCx<'_>) -> Option<C
             let (page, index) = (a.page, a.index);
             attachment_items(ui, view, info, a);
             if row(ui, tl!("Edit text…"), allowed) {
-                view.session.comments.composer = Some(Composer {
-                    page,
-                    at: super::bridge::edit_anchor(info, a),
-                    kind: ComposerKind::Edit(index),
-                    text: a.contents.clone().unwrap_or_default(),
-                    focus: true,
-                });
+                let (at, text) = (super::bridge::edit_anchor(info, a), a.contents.clone().unwrap_or_default());
+                view.session.comments.open_card(Composer { page, at, kind: ComposerKind::Edit(index), text, focus: true }, info);
             }
             if row(ui, tl!("Reply"), allowed) {
                 view.session.comments.reveal = true;
@@ -235,7 +230,7 @@ pub(crate) fn context_rows(ui: &mut egui::Ui, cx: CommentMenuCx<'_>) -> Option<C
             if let Some((page, at)) = view.session.comments.context_at
                 && row(ui, tl!("Add a sticky note here"), allowed)
             {
-                view.session.comments.composer = Some(Composer { page, at, kind: ComposerKind::Note, text: String::new(), focus: true });
+                view.session.comments.open_card(Composer { page, at, kind: ComposerKind::Note, text: String::new(), focus: true }, info);
             }
             if row(ui, tl!("Comments panel"), true) {
                 action = Some(CanvasAction::OpenComments);

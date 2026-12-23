@@ -97,6 +97,7 @@ impl PdfCraftApp {
                     view.session.forms.committed = None;
                     view.session.forms.unbaked.clear();
                     view.session.pending_edit = None;
+                    view.session.comments.discard_typing();
                     view.session.fill_signature = None;
                     view.session.forms.scroll_commit = None;
                     view.session.forms.refused_off_screen = None;
@@ -296,6 +297,12 @@ impl PdfCraftApp {
         // Bring the document forward: what's typed in its form is committed and saved with it,
         // and a field that rejects the value is shown where the user can fix it.
         self.active = Some(index);
+        // A reply typed in a note's pop-up is posted only by its Post, and would close with the document.
+        if self.views.iter().any(|v| v.id == doc && v.session.comments.popup_typing()) {
+            self.notify_tr("Post or cancel the reply in the note's window first");
+            self.guard_save_failed(ctx, doc);
+            return;
+        }
         // `save_then` returns false both for a save that waits for the user and for one that did
         // not start, so the failure end is its `failed` continuation, never the return value.
         self.save_then(ctx, index, SaveTarget::InPlace, move |app, ctx| app.guard_saved(ctx, doc), move |app, ctx| app.guard_save_failed(ctx, doc));

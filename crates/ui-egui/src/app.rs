@@ -333,6 +333,7 @@ impl PdfCraftApp {
             portfolio_panel: None,
             quick_tool: QuickTool::Select,
             text_tool_up: None,
+            held_input: Vec::new(),
             full_screen_tool: None,
             comment_prefs: Default::default(),
             recent_colours: Default::default(),

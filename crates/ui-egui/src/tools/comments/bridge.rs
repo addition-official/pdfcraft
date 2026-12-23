@@ -511,13 +511,8 @@ pub(crate) fn edit(e: AnnotationEdit, map: &PageMap<'_>, view: &mut CommentView,
             if has_popup(a) {
                 return (!a.popup.is_some_and(|p| p.open)).then_some(Edit::SetAnnotationPopup { page, index, rect: None, open: Some(true) });
             }
-            view.composer = Some(Composer {
-                page,
-                at: edit_anchor(info, a),
-                kind: ComposerKind::Edit(index),
-                text: a.contents.clone().unwrap_or_default(),
-                focus: true,
-            });
+            let text = a.contents.clone().unwrap_or_default();
+            view.open_card(Composer { page, at: edit_anchor(info, a), kind: ComposerKind::Edit(index), text, focus: true }, info);
             None
         }
         AnnotationEdit::Place(p) => {
@@ -668,6 +663,11 @@ fn create(a: &Marked, map: &PageMap<'_>, prefs: &CommentPrefs) -> Option<Edit> {
 /// A placement opens its composer draft (a note, a text box, a callout, an insertion), or asks for an attachment's
 /// file, and leaves nothing selected.
 fn place(p: &Placement, map: &PageMap<'_>, view: &mut CommentView) {
+    // A click away from a card with typed text posts that card, and starts nothing where it landed.
+    if view.card_typed(map.info) {
+        view.post_drafts = true;
+        return;
+    }
     let mut at = map.to_user(p.page, p.at);
     let kind = match p.kind {
         AnnotationKind::Note => ComposerKind::Note,

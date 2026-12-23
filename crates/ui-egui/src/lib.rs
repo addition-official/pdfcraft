@@ -359,6 +359,8 @@ pub struct PdfCraftApp {
     pub quick_tool: QuickTool,
     /// Add text or Edit text as last seen up, for [`Self::apply_text_of_put_down_tool`].
     text_tool_up: Option<QuickTool>,
+    /// Input that came in one frame with the last keys typed for a comment, for the next frame (`settle_comment_keys`).
+    held_input: Vec<egui::Event>,
     /// The tool before full screen, given back on leaving it (see [`Self::apply_full_screen`]).
     full_screen_tool: Option<QuickTool>,
     /// Comment author, per-tool colours and widths, pin.

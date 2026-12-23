@@ -220,11 +220,23 @@ pub(crate) fn note_popups(
                 None => String::new(),
             };
             let drafts: &mut NoteDrafts = view.session.comments.popup_drafts.entry((page, a.index)).or_default();
+            let before = drafts.clone();
+            let was_typed = view.session.comments.popup_typed.contains_key(&popup_id) && before != NoteDrafts::default();
             let mut window = NotePopup::new(popup_id, window_label, rect, &msgs, drafts).color(color).selected(selected).now(now).allowed(allowed);
             if let Some(mark) = mark {
                 window = window.anchor(mark, hovered == Some((page, a.index)));
             }
             let out = window.show(ui);
+            // `NoteDrafts` does not tell what it holds: typing is what a key changed in it, until nothing is left.
+            let drafts = view.session.comments.popup_drafts.entry((page, a.index)).or_default();
+            if out.closed && out.body.is_none() && was_typed {
+                // × closes the window over a reply not posted: it is there when the window opens again.
+                *drafts = before;
+            } else if *drafts == NoteDrafts::default() {
+                view.session.comments.popup_typed.remove(&popup_id);
+            } else if was_typed || *drafts != before && ui.input(|i| i.events.iter().any(super::drafts::types)) {
+                view.session.comments.popup_typed.insert(popup_id, out.response.layer_id);
+            }
             if out.closed {
                 edits.push(Edit::SetAnnotationPopup { page, index: a.index, rect: None, open: Some(false) });
             }

@@ -143,13 +143,25 @@ pub struct CommentView {
     /// committed annotation arrives, so the stroke never vanishes in between (#1858).
     pub(crate) settling: Vec<Settling>,
     pub composer: Option<Composer>,
+    /// Cards another card took the place of, with text not posted yet.
+    pub(super) set_aside: Vec<super::drafts::SetAside>,
+    /// The typed card is to be posted once this pass has drawn it, so its last keys are in.
+    pub(crate) post_drafts: bool,
+    /// The frame Enter or Space was last pressed in: one of them may have pressed the card's Cancel.
+    pub(super) button_key: Option<u64>,
+    /// The pass that last drew the card, and the one it came on the screen in.
+    pub(super) card_shown: (u64, u64),
+    /// The tool the open card was seen under, and the text it opened with.
+    pub(super) card: Option<super::drafts::CardSeen>,
+    /// The pop-ups holding typing not saved yet, by their window id, with the layer each is drawn on.
+    pub(super) popup_typed: HashMap<u64, egui::LayerId>,
     /// The Comments panel's own state: search, sort, filter, folded pages, inline edit and drafts.
     pub panel: CommentsPanelState,
     /// What is typed or being dragged in each open pop-up window, by the comment's (page, index).
     pub popup_drafts: HashMap<(usize, usize), NoteDrafts>,
     /// Stable per-window id for each entry in [`Self::popup_drafts`], so a pop-up's unsaved text
     /// inside [`NoteDrafts`] still matches when a deletion shifts its comment's index.
-    popup_ids: HashMap<(usize, usize), u64>,
+    pub(super) popup_ids: HashMap<(usize, usize), u64>,
     next_popup_id: u64,
     /// The panel should scroll the selected card into view.
     pub reveal: bool,
@@ -220,16 +232,22 @@ impl CommentView {
     pub(crate) fn document_changed(&mut self, info: &DocInfo) {
         let next = Self::snapshot_slots(info);
         let page_count = info.pages.len();
+        let old = std::mem::take(&mut self.slots);
         let same_slot = |page: usize, index: usize| -> bool {
             let Some(cur) = next.get(&(page, index)) else {
                 return false;
             };
-            if self.slots.is_empty() {
+            if old.is_empty() {
                 return true;
             }
-            self.slots.get(&(page, index)).is_some_and(|old| {
+            old.get(&(page, index)).is_some_and(|old| {
                 cur.subtype == old.subtype && cur.name == old.name && cur.page_ord == old.page_ord && cur.page_count >= old.page_count
             })
+        };
+        // A comment's name says where it is now.
+        let renamed = |key: (usize, usize)| {
+            let name = old.get(&key)?.name.as_deref()?;
+            info.annotations.iter().find(|a| a.name.as_deref() == Some(name)).map(|a| (a.page, a.index))
         };
         // The last id left is the primary, as the last of `also` became the selection before.
         self.tool.selected.retain(|id| {
@@ -250,7 +268,16 @@ impl CommentView {
             ComposerKind::Edit(i) => !same_slot(c.page, i),
             _ => c.page >= page_count,
         }) {
-            self.composer = None;
+            self.rehome_card(info, renamed);
+        }
+        // The panel's reply goes with its comment, found again by its name when it is no longer where it was.
+        if !self.panel.reply.is_empty()
+            && let Some(lead) = self.panel.selected.lead
+        {
+            let (p, i) = bridge::thread_key(lead);
+            if !same_slot(p, i) {
+                self.panel.selected.lead = renamed((p, i)).map(|(p, i)| bridge::thread_id(p, i));
+            }
         }
         // A drawing on a page that is gone ends with nothing made.
         if !self.tool.drawing().is_empty() && self.tool.page >= page_count {
@@ -392,8 +419,23 @@ impl CommentView {
             std::mem::take(&mut self.popup_drafts).into_iter().filter_map(|(key, d)| moved(key).map(|key| (key, d))).collect();
         let popup_ids: HashMap<(usize, usize), u64> =
             std::mem::take(&mut self.popup_ids).into_iter().filter_map(|(key, id)| moved(key).map(|key| (key, id))).collect();
+        // The card editing a comment's text, and the thread the panel's reply is typed for, follow theirs as well.
+        if let Some(Composer { page, kind: ComposerKind::Edit(index), .. }) = self.composer.as_mut() {
+            match moved((*page, *index)) {
+                Some(to) => (*page, *index) = to,
+                None => self.composer = None,
+            }
+        }
+        let card = self.composer.take();
+        let replying = self.panel.selected.lead.take();
+        let lead = replying.and_then(|lead| moved(bridge::thread_key(lead))).map(|(p, i)| bridge::thread_id(p, i));
+        if replying.is_some() && lead.is_none() {
+            self.panel.reply.clear();
+        }
         // Other transient state still needs conservative pruning; refresh the slot snapshot too.
         self.document_changed(info);
+        self.panel.selected.lead = lead;
+        self.composer = card;
         self.tool.selected = selected;
         self.member = None;
         self.panel.editing = editing;

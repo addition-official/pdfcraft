@@ -37,7 +37,7 @@ mod cache;
 mod comment_cover;
 pub(super) mod crop;
 mod find;
-pub(crate) use find::note_escape;
+pub(crate) use find::{escape_in_frame, note_escape};
 pub(super) mod image_pick;
 mod navigation;
 pub(crate) mod organize;
@@ -2208,6 +2208,14 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
 
     let refused = view.session.objects.notice.take();
     let form_notice = view.session.forms.notice.take();
+    // A click or drag on the pages leaves the card; panning with the Hand tool only moves them.
+    if let PressPhase::Release { start, click, .. } = &out.canvas.press.phase
+        && start.button == PointerButton::Primary
+        && (*click || chosen != QuickTool::Hand)
+        && view.session.comments.card_typed(info)
+    {
+        view.session.comments.post_drafts = true;
+    }
     let mut tool = app.quick_tool;
     if tool != QuickTool::EditText {
         view.session.image_selection = None;
@@ -2461,17 +2469,14 @@ fn apply_frame_requests(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize
         Some(crate::edit_text_ui::ImageAction::AddComment(page, i)) => {
             if let Some(d) = app.session.get(app.views[index].id) {
                 let images = d.page_images(page);
+                let info = &d.info;
                 if let Some(img) = images.get(i) {
                     let r = img.visible_rect.unwrap_or(img.rect);
                     let center = [(r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0];
                     app.views[index].session.comments.context_at = Some((page, center));
-                    app.views[index].session.comments.composer = Some(crate::comments::Composer {
-                        page,
-                        at: center,
-                        kind: crate::comments::ComposerKind::Note,
-                        text: String::new(),
-                        focus: true,
-                    });
+                    let kind = crate::comments::ComposerKind::Note;
+                    let card = crate::comments::Composer { page, at: center, kind, text: String::new(), focus: true };
+                    app.views[index].session.comments.open_card(card, info);
                 }
             }
         }
@@ -2519,8 +2524,10 @@ fn apply_frame_requests(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize
             app.quick_tool = QuickTool::MarqueeZoom;
         }
         Some(PageMenuAction::AddComment(page, at)) => {
-            app.views[index].session.comments.composer =
-                Some(crate::comments::Composer { page, at, kind: crate::comments::ComposerKind::Note, text: String::new(), focus: true });
+            let card = crate::comments::Composer { page, at, kind: crate::comments::ComposerKind::Note, text: String::new(), focus: true };
+            if let Some(doc) = app.session.get(app.views[index].id) {
+                app.views[index].session.comments.open_card(card, &doc.info);
+            }
         }
         Some(PageMenuAction::FlattenComments) => {
             app.views[index].session.comments.select(None);

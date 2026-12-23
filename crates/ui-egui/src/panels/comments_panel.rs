@@ -21,7 +21,7 @@ use pdfcraft_render::{Annotation, AttachmentSource, DocInfo, ReviewStates};
 
 use crate::canvas::DocView;
 // PLAN: assumed `crate::comments::{kind_of, pdf_date_seconds, thread_id, rgb8}` re-exported (`rgb8` is private in w7's bridge) and `CommentView::{panel, select_keys, copy_text_request}` (pdf-comments-w7)
-use crate::comments::{CommentPrefs, CommentTool, kind_of, pdf_date_seconds, rgb8, thread_id};
+use crate::comments::{CommentPrefs, CommentTool, announce_posted, kind_of, panel_edit, panel_reply, pdf_date_seconds, rgb8, thread_id};
 use crate::panels::Nav;
 
 /// Where a new note goes: this far from the page's right edge and down from its top, in page units.
@@ -210,6 +210,22 @@ fn threads(doc: &pdfcraft_engine::Document, prefs: &CommentPrefs) -> (Vec<Commen
     (list, ThreadMap { keys, owner })
 }
 
+/// The annotation of message `index` of `thread` (0: the comment), as [`threads`] numbers them.
+pub(crate) fn message_key(info: &DocInfo, thread: ThreadId, index: usize) -> Option<(usize, usize)> {
+    let root = crate::comments::thread_key(thread);
+    let Some(reply) = index.checked_sub(1) else { return Some(root) };
+    let tops = pdfcraft_render::thread_tops(&info.annotations);
+    let of_thread = |a: &&Annotation| {
+        !a.is_group_member() && a.state.is_none() && a.parent.is_some_and(|parent| tops.get(&(a.page, a.index)).copied().unwrap_or(parent) == root)
+    };
+    info.annotations.iter().filter(of_thread).nth(reply).map(|a| (a.page, a.index))
+}
+
+/// Where a note added in the panel goes on page `p`, in user space.
+pub(crate) fn new_note_at(p: &pdfcraft_render::PageInfo) -> [f64; 2] {
+    p.view_to_user(p.width - NOTE_FROM_RIGHT, NOTE_FROM_TOP).map(f64::from)
+}
+
 fn annotation_at(info: &DocInfo, key: (usize, usize)) -> Option<&Annotation> {
     info.annotations.iter().find(|a| (a.page, a.index) == key)
 }
@@ -248,6 +264,26 @@ fn now_seconds() -> i64 {
     crate::platform::wall_time().duration_since(UNIX_EPOCH).ok().and_then(|d| i64::try_from(d.as_secs()).ok()).unwrap_or(0)
 }
 
+/// The edits posting what was typed on a card that another card took over from in this pass: its reply, and the edit
+/// open on a message (`edited`), which Escape posts too.
+fn left_typing(
+    ctx: &egui::Context,
+    panel: &craft::review::ui::CommentsPanelState,
+    info: &DocInfo,
+    map: &ThreadMap,
+    lead_before: Option<ThreadId>,
+    reply: Option<Edit>,
+    edited: Option<&(ThreadId, usize, String)>,
+) -> Vec<Edit> {
+    let new_lead = panel.selected.lead != lead_before;
+    let edit = edited.and_then(|(thread, index, text)| {
+        let open = panel.editing.as_ref().is_some_and(|(t, i, _)| (t, i) == (thread, index));
+        let kept = !open && (new_lead || panel.editing.is_some() || crate::canvas::escape_in_frame(ctx));
+        panel_edit(info, map.key(*thread, *index).filter(|_| kept)?, text)
+    });
+    reply.filter(|_| new_lead).into_iter().chain(edit).collect()
+}
+
 /// Draw the panel. Returns an edit to apply (posting, replying, deleting…).
 pub(crate) fn show(
     ui: &mut egui::Ui,
@@ -259,6 +295,9 @@ pub(crate) fn show(
 ) -> Option<Edit> {
     let info = &doc.info;
     let (mut list, map) = threads(doc, prefs);
+    // A reply or an edit typed on one card is posted when another card takes over; Escape posts an edit too.
+    let mut left = Vec::new();
+    let lead_before = view.session.comments.panel.selected.lead;
     // Keep the panel's selection in step with the page's (clicks on the page, or newly added comments),
     // without disturbing an open inline editor.
     let mut selected_threads = Vec::new();
@@ -271,7 +310,14 @@ pub(crate) fn show(
     }
     let lead = selected_threads.first().copied();
     let synced = craft::behavior::Selection::new(selected_threads, lead, lead);
-    if view.session.comments.panel.selected.items != synced.items || view.session.comments.panel.selected.lead != synced.lead {
+    // With nothing selected, a card with a reply being typed keeps its box open.
+    let replying = synced.items.is_empty() && panel_reply(&view.session.comments.panel, prefs).is_some();
+    let panel = &view.session.comments.panel;
+    if !replying && (panel.selected.items != synced.items || panel.selected.lead != synced.lead) {
+        if synced.lead != lead_before {
+            left.extend(panel_reply(&view.session.comments.panel, prefs));
+            view.session.comments.panel.reply.clear();
+        }
         view.session.comments.panel.selected = synced;
     }
     // A comment selected elsewhere (on the page, or just added) is revealed in this same pass: the
@@ -308,6 +354,8 @@ pub(crate) fn show(
     }
     // The panel ends an edit at or after a deleted reply. Below, the editor of a later reply follows that reply up.
     let edited_before = view.session.comments.panel.editing.clone();
+    let reply_before = panel_reply(&view.session.comments.panel, prefs);
+    let lead_before = view.session.comments.panel.selected.lead;
     let output = CommentsPanel::new(tl!("Comments"), &list, &mut view.session.comments.panel)
         .header(CommentsHeader::Hosted)
         .page_order(PageOrder::Document)
@@ -323,16 +371,21 @@ pub(crate) fn show(
     if output.response.contains_pointer() && ui.input(|i| i.pointer.any_pressed()) {
         view.session.comments.member = None;
     }
-    let mut applied = Vec::new();
+    let left_edit =
+        edited_before.as_ref().filter(|_| !output.edits.iter().any(|e| matches!(e, CommentEdit::Edit { .. } | CommentEdit::Delete { .. })));
+    left.extend(left_typing(ui.ctx(), &view.session.comments.panel, info, &map, lead_before, reply_before, left_edit));
+    for edit in &left {
+        announce_posted(ui.ctx(), edit);
+    }
+    let mut applied = left;
     for e in output.edits {
         match e {
             CommentEdit::Add { text, .. } => {
                 let page = view.current().min(info.pages.len().saturating_sub(1));
                 if let Some(p) = info.pages.get(page) {
-                    let at = p.view_to_user(p.width - NOTE_FROM_RIGHT, NOTE_FROM_TOP);
                     applied.push(Edit::AddAnnotation(pdfcraft_engine::NewAnnotation {
                         page,
-                        shape: Shape::Note { at: [at[0] as f64, at[1] as f64], icon: NoteIcon::Comment },
+                        shape: Shape::Note { at: new_note_at(p), icon: NoteIcon::Comment },
                         style: prefs.style(CommentTool::Note),
                         contents: text.trim().to_string(),
                         author: prefs.author.clone(),
