@@ -1,4 +1,32 @@
-STATUS: WORKING
-HEAD: pdfcraft claude/settings-saved 215b33f8d
+STATUS: DONE
+HEAD: pdfcraft claude/settings-saved 6c217f6c3
 QUESTION: none
-NOTE: Bug reproduced on unchanged main (release build): changed settings are gone after SIGTERM. First fix pushed; release build of it and the tests are compiling, then the full check matrix.
+NOTE: A changed setting is on disk about 1 second after the change (always within 2 s in the runs), also in an idle window; closing Preferences saves at once. PR text: status/settings-saved-pr.md. Based on upstream 22fd850fc; still merges cleanly with b2961f830.
+NOTE: Fix is in PdfCraft, not egui: the settings store already had a timed save that PdfCraft never called, and changing eframe's autosave would wake every idle eframe app. No upstream PR covers it.
+NOTE: Test build: branch claude/test-build-settings-saved, pdfcraft-settings-saved-v1.tar.xz, sha256 908ef4c855838d21fba7909c1bff317acc6f0d42e24b05991db0fe50d5f18530 (release build, stripped; needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
+NOTE: Every packaged check below used the unpacked tarball, with real mouse and keyboard input; software drawing.
+PASS X11, 13 settings (theme, interface size, panel width, toolbar controls, 9 in Preferences), 2 s idle, SIGTERM: 13/13 kept (unchanged main: FAIL, 7/13)
+PASS X11, same, SIGKILL with Preferences still open: 13/13 kept (unchanged main: FAIL, 7/13)
+PASS Wayland (weston), same, SIGTERM: 13/13 kept (unchanged main: FAIL, 5/13)
+PASS Wayland, same, SIGKILL with Preferences still open: 13/13 kept (unchanged main: not run; its 3-change SIGKILL run lost all)
+FAIL kill 0 s after the last change: the last 1-3 changes are lost (expected, not required)
+FAIL kill 0.5 s after: sometimes all kept, sometimes the last 1-2 lost (expected, not required)
+FAIL kill 1 s after: all kept in 10 of 13 runs; 3 runs on a heavily loaded machine lost the last 1-2 (in one, a missed drag could not be ruled out)
+PASS kill 2 s after: all kept (8 of 8 runs, X11 and Wayland, SIGTERM and SIGKILL)
+PASS kill 3 s after: all kept (8 of 8 runs; unchanged main lost all 3 changes in 4 of 4)
+PASS changes close together: 3 quick changes = 1 write
+PASS idle 60 s after a change: 0 writes, 0 main-thread wakes, 0.00-0.02 s CPU (main: 0, 0, 0.00-0.01)
+PASS restart with nothing changed: no write from the second restart on (the first may write once, when the panel layout settles)
+PASS SIGKILL inside a save (at 3 syncs and 2 renames): config.toml whole every time; a small temporary file can stay behind. Unchanged main writes atomically too, so this check does NOT fail on main and has no new test
+PASS read-only settings folder: keeps running, file untouched, logged on quit as before
+PASS full disk: keeps running, logged, retries with growing pauses (up to 30 s), change saved after space is freed
+PASS two windows, different settings: both kept (unchanged main lost the other window's theme). Same setting in both: the last change wins. A window shows the other's change only after a restart, as before
+PASS portable copy: settings only in PdfCraftData
+PASS startup options (--two-paged, --mode, --zoom, --layout, --default-mode): same settings stored as main after a clean quit
+PASS 5 new tests pass with the fix and all 5 fail on unchanged main
+PASS cargo fmt --check; clippy -D warnings (pdfcraft-ui-egui, pdfcraft)
+PASS cargo test -p pdfcraft-ui-egui: 681 unit, 1922 integration, others; no failures, and none on unchanged main
+PASS cargo xtask layers, parity; web app compiles (cargo check, wasm32)
+FAIL clippy for wasm32: existing warnings in pdfcraft-render, not touched here
+NOT CHECKED: a real GPU, KDE Plasma/KWin, a real logout or shutdown, Windows, macOS, the web app in a browser, the perf tests, the .deb/.rpm/AppImage packages (the tarball is the plain program).
+NOT FIXED: app.ron (window size, egui memory) is still written by eframe only, every 30 s while drawing or on quit, and not atomically; the page last scrolled to is saved as before.
