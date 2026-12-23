@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/craft-libs claude/frame-corners-pr 1a80b22cad2489592272d8686b01b8e57dadb781
 QUESTION: none
-NOTE: Size limits: test build only got FRAME_SHADOW_LIMITS=1 (min 452x352, max 952x752 with the band) and a FRAME_SHADOW_NO_BAND=1 control. Limits sent are right in every state (400x300/900x700 floating, 452x352/952x752 maximized, 400x300/900x700 after restore), but weston 13 and labwc 0.7.1 enforce neither, with or without the band, and maximize fills the output past the max; KWin must show the stop. Reply sentence corrected; KWin gap kept.
+NOTE: Now: band resize decided from the press position, not the latest pointer position (shadow.rs). Size limits: test build only got FRAME_SHADOW_LIMITS=1 (min 452x352, max 952x752 with the band) and a FRAME_SHADOW_NO_BAND=1 control. Limits sent are right in every state (400x300/900x700 floating, 452x352/952x752 maximized, 400x300/900x700 after restore), but weston 13 and labwc 0.7.1 enforce neither, with or without the band, and maximize fills the output past the max; KWin must show the stop. Reply sentence corrected; KWin gap kept.
 NOTE: Test build: addition-official/pdfcraft claude/test-build-frame-shadow a3f816d, frame_shadow sha256 f417d4655a017102e220cc6606464273a5e028771d29dc3bf2f6c0af8fdd609d (test-only example changes in test-build-example.patch). Logs: status/shadow-pr-prep/review/limits-*.log. Finish steps after merge: status/shadow-pr-prep-finish.md.
 PASS winit 30358ee: cargo test --lib (227 passed; new a_window_tiled_on_any_edge_has_no_band fails with the old all-four-edges logic)
 PASS winit 30358ee: clippy -D warnings --all-features / wayland-only / x11; cargo +nightly fmt -- --check; typos
