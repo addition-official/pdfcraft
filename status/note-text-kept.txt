@@ -1,4 +1,4 @@
 STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/note-text-kept 22fd850fc
-QUESTION: none
-NOTE: Reproducing the lost comment text on the newest main and listing every way a card can close.
+HEAD: addition-official/pdfcraft claude/note-text-kept 170fdb11b
+QUESTION: Existing upstream tests require Undo/Redo to drop unsaved text in the Comments panel's inline editor and in note windows; keep that rule there and protect only the floating card? Recommended: yes.
+NOTE: Fix and per-route tests written; compiling. The branch commit is an untested snapshot, do not build from it yet.
