@@ -48,8 +48,12 @@ pub(crate) fn show(
     let all = bridge::annotations(info, &map, QuickTool::Select, hover.allowed);
     let reached = bridge::annotations(info, &map, tool, hover.allowed);
     let markers = bridge::markers(info, &map, hover.pick.1);
-    // A released change waiting to be applied is shown as it goes, as it was while dragged (#9534).
-    let in_flight = session.comments.tool.in_flight().or_else(|| session.pending_edit.as_ref().and(session.comments.released.clone()));
+    // A released change waiting to be applied is shown as it goes, as it was while dragged (#9534). When another edit
+    // was applied before it in the same pass (a card posted), its move is read from the edit that still waits.
+    let in_flight = session.comments.tool.in_flight().or_else(|| {
+        let pending = session.pending_edit.as_ref()?;
+        session.comments.released.clone().or_else(|| bridge::pending_move(pending, &map))
+    });
     let selected: Vec<AnnotationId> = session
         .comments
         .tool
@@ -67,11 +71,22 @@ pub(crate) fn show(
         // The settling strokes are drawn by the overlay until their page is drawn again; their ids sit at the top of
         // the id space, which `id_of(page, index)` never reaches.
         let mut settling_ids = Vec::new();
-        // One taken again before its page is drawn is shown by its drag preview, where it goes.
-        let previewed = |s: &&super::state::Settling| s.made.is_some_and(|made| session.comment_cover.shows(made));
+        // One moved before its page is drawn is shown by its drag preview, where it goes, once that is laid over the
+        // page, or by its drag layer. Until then its body is painted from its points where the move takes it; its
+        // comment keeps its own frame and handles.
+        let previewed = |s: &Settling| {
+            s.made.is_some_and(|made| session.comment_cover.shows(made) || session.signature_drag.shows_move(made))
+        };
+        let moving = in_flight.as_ref().filter(|e| matches!(e, AnnotationEdit::Move { .. }));
         for (n, s) in session.comments.settling.iter().filter(|s| s.page == page.page && !previewed(s)).enumerate() {
             let id = bridge::id_of(page.page, u32::MAX as usize - n);
-            if let Some(a) = settling_annotation(s, prefs, id, &map) {
+            let moved = s.made.zip(moving).and_then(|((p, i), edit)| {
+                let own = settling_annotation(s, prefs, bridge::id_of(p, i), &map)?;
+                let mut a = own.edited(edit)?;
+                a.id = id;
+                Some(a)
+            });
+            if let Some(a) = moved.or_else(|| settling_annotation(s, prefs, id, &map)) {
                 settling_ids.push(id);
                 on_page.push(a);
             }

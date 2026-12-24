@@ -75,6 +75,21 @@ pub(crate) struct Settling {
     pub made: Option<(usize, usize)>,
 }
 
+/// Whether `tool` draws comments of `shape`'s kind.
+fn drawn_by(shape: &Shape, tool: CommentTool) -> bool {
+    use CommentTool as T;
+    matches!(
+        (shape, tool),
+        (Shape::Rectangle { .. }, T::Rectangle)
+            | (Shape::Oval { .. }, T::Oval)
+            | (Shape::Line { .. }, T::Line | T::Arrow)
+            | (Shape::Polygon { .. }, T::Polygon | T::Cloud)
+            | (Shape::PolyLine { .. }, T::PolyLine)
+            | (Shape::Ink { .. }, T::Ink)
+            | (Shape::FreehandHighlight { .. }, T::FreehandHighlight)
+    )
+}
+
 /// Longest a released drawing stays painted without its page raster, and how many are kept.
 pub(super) const SETTLE_SECS: f64 = 20.0;
 
@@ -107,28 +122,27 @@ impl CommentView {
         self.settling.retain(|s| s.page != page || !s.committed);
     }
 
-    /// `edit` was applied. The one adding a released drawing: rasters from now on draw it. One that
-    /// leaves the drawings as they are keeps them on screen; one that changes a drawing leaves it to
-    /// its drag preview; any other may remove or move them.
+    /// `edit` was applied. The one adding a released drawing: rasters from now on draw it. A move of the comment it
+    /// became takes it along until its page is drawn; a resize or reshape of it leaves it to its drag preview. A change
+    /// of another comment, a reply and a comment's text leave it; any other edit may remove or change it, so it goes.
     pub(crate) fn drawings_after(&mut self, edit: &Edit, info: &DocInfo) {
         match edit {
             Edit::AddAnnotation(new) => {
-                // A card posted in the same pass adds a comment of its own: the drawing is still to come.
-                if matches!(
-                    new.shape,
-                    Shape::Note { .. } | Shape::TextBox { .. } | Shape::Callout { .. } | Shape::Caret { .. } | Shape::Typewriter { .. }
-                ) {
-                    return;
-                }
                 let made =
                     info.annotations.iter().filter(|a| a.page == new.page && a.subtype != "Popup").map(|a| a.index).max().map(|i| (new.page, i));
-                for s in self.settling.iter_mut().filter(|s| !s.committed) {
+                // Only a drawing its tool could have made: a note posted from a panel in the same pass is not it.
+                for s in self.settling.iter_mut().filter(|s| !s.committed && s.page == new.page && drawn_by(&new.shape, s.tool)) {
                     s.committed = true;
-                    s.made = made.filter(|(page, _)| *page == s.page);
+                    s.made = made;
                 }
             }
-            Edit::MoveAnnotation { page, index, .. } | Edit::ResizeAnnotation { page, index, .. } | Edit::ReshapeAnnotation { page, index, .. } => {
-                self.settling.retain(|s| s.made.is_some_and(|made| made != (*page, *index)));
+            Edit::MoveAnnotation { page, index, dx, dy } => {
+                for s in self.settling.iter_mut().filter(|s| s.made == Some((*page, *index))) {
+                    s.points.iter_mut().for_each(|p| *p = [p[0] + dx, p[1] + dy]);
+                }
+            }
+            Edit::ResizeAnnotation { page, index, .. } | Edit::ReshapeAnnotation { page, index, .. } => {
+                self.settling.retain(|s| s.made != Some((*page, *index)));
             }
             Edit::ReplyToAnnotation { .. } | Edit::SetAnnotationContents { .. } => {}
             _ => self.settling.clear(),

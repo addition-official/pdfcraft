@@ -631,18 +631,36 @@ pub(crate) fn take_edits(view: &mut CommentView, map: &PageMap<'_>, info: &DocIn
         if matches!(after, AnnotationEdit::Move { .. } | AnnotationEdit::Resize { .. } | AnnotationEdit::Reshape { .. }) {
             view.released = Some(after.clone());
         }
-        if let AnnotationEdit::Create(a) = &after
-            && let Some(tool) = CommentTool::from_kind(a.kind)
-        {
-            view.settle(now, a.page, tool, &settled_points(a, map));
-        }
-        edits.extend(bridge::edit(after, map, view, info, prefs));
+        edits.extend(take_edit(view, after, map, info, prefs, now));
     }
     match edits.len() {
         0 => None,
         1 => edits.pop(),
         _ => Some(Edit::Batch { label: tl!("Comments").to_owned(), edits }),
     }
+}
+
+/// The engine edit of one committed annotation edit. A drawing that becomes one is kept on screen until its page is
+/// drawn again (`CommentView::settle`), and one finished shape hands the tool back unless it is pinned (`editing.rs`);
+/// a drawing that becomes none (its page not placed in the pass) does neither.
+pub(super) fn take_edit(
+    view: &mut CommentView,
+    after: AnnotationEdit,
+    map: &PageMap<'_>,
+    info: &DocInfo,
+    prefs: &CommentPrefs,
+    now: f64,
+) -> Option<Edit> {
+    let drawn = match &after {
+        AnnotationEdit::Create(a) => CommentTool::from_kind(a.kind).map(|tool| (a.page, tool, settled_points(a, map))),
+        _ => None,
+    };
+    let edit = bridge::edit(after, map, view, info, prefs)?;
+    if let Some((page, tool, points)) = drawn {
+        view.settle(now, page, tool, &points);
+        view.tool_done |= tool.one_shape();
+    }
+    Some(edit)
 }
 
 /// The user-space points a released drawing is painted from while it settles: a stroke's points, a box's corners, a
