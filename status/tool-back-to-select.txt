@@ -1,21 +1,4 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/tool-hand-back 858e2fd59
 QUESTION: none
-NOTE: Review points on #10950 checked: all three were right, fixed in one commit, plus two nearby gaps of the same kind. Test build claude/test-build-tool-hand-back (pdfcraft-tool-hand-back-v2.tar.xz) sha256 99ecaa1b1218739eb998af86429d10e9431661d502cec16e08feeb21ed54cfae.
-PASS cargo fmt --check
-PASS cargo clippy -p pdfcraft-ui-egui --all-targets -D warnings
-PASS cargo test -p pdfcraft-ui-egui (lib 713; it 1939, 9 ignored as before)
-PASS each new test fails with its fix taken out
-PASS real window X11 on a slow page, recorded frame by frame: draw then move, draw then resize
-PASS packaged binary from the tarball
-
-REPLY:
-Thanks, all three points were right. Fixed in 858e2fd59.
-
-1. Release frame (overlay.rs): right. The overlay paints (canvas.rs:1673) after the release puts its edit in `pending_edit` (canvas.rs:1501) and before the frame applies it, so a drawing whose drag layer had no picture yet, and any resize, were painted at the old place or size in that frame. The overlay now paints the drawing where the pending edit takes it (`Settling::after`, which also covers a batch of moves). Test: `a_just_drawn_shape_follows_the_edits_of_its_comment`. A kittest step after a release runs two frames, so the release frame itself can't be rendered in a test. It was checked by recording a slow page in a real window at 30 frames a second.
-2. tool_done timing (tool.rs): right. `bridge::create` makes no edit when the shape's page is not placed in the pass (bridge.rs:614), but the tool was still marked done. The drawing was also kept on screen, the same mistake next to it. Both now happen only when the edit is made (`take_edit`). Test: `only_a_shape_that_becomes_an_edit_settles_and_hands_back`.
-3. Handles during the drag (overlay.rs): right, and for a move as well as a resize. The comment was swapped for the locked drawn copy, so its handles went. The comment now keeps its own frame and handles, and the drawn copy is painted as a body only, with the gesture applied. Test: `a_shape_taken_right_after_it_is_drawn_is_drawn_where_it_goes_in_every_frame` (fails at the first drag step without it).
-
-Nearby, same kind: a resize, a reshape or a batch of moves dropped the drawing, so it vanished until the page was drawn again. It now follows them; the same test fails after the release of a resize without it.
-
-Not from this PR, for the record: on main, the release frame draws a moved comment's selection frame and handles one frame behind its body, and on a slow page the page image keeps a moved comment at its old place until the page is drawn again. Both happen with any comment.
+NOTE: Checking the second review round on claude/tool-hand-back (release-frame handles, flat strokes, mixed batch).
