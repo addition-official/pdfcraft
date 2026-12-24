@@ -1,32 +1,33 @@
-STATUS: WORKING
-HEAD: pdfcraft claude/settings-saved 6c217f6c3
+STATUS: DONE
+HEAD: pdfcraft claude/settings-saved 1ba0fe790
 QUESTION: none
-NOTE: Follow-up round: checking the review points (PR text, write cost and lock wait, compare without cloning, merge with current main).
-NOTE: Fix is in PdfCraft, not egui: the settings store already had a timed save that PdfCraft never called, and changing eframe's autosave would wake every idle eframe app. No upstream PR covers it.
-NOTE: Test build: branch claude/test-build-settings-saved, pdfcraft-settings-saved-v1.tar.xz, sha256 908ef4c855838d21fba7909c1bff317acc6f0d42e24b05991db0fe50d5f18530 (release build, stripped; needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
-NOTE: Every packaged check below used the unpacked tarball, with real mouse and keyboard input; software drawing.
-PASS X11, 13 settings (theme, interface size, panel width, toolbar controls, 9 in Preferences), 2 s idle, SIGTERM: 13/13 kept (unchanged main: FAIL, 7/13)
-PASS X11, same, SIGKILL with Preferences still open: 13/13 kept (unchanged main: FAIL, 7/13)
-PASS Wayland (weston), same, SIGTERM: 13/13 kept (unchanged main: FAIL, 5/13)
-PASS Wayland, same, SIGKILL with Preferences still open: 13/13 kept (unchanged main: not run; its 3-change SIGKILL run lost all)
-FAIL kill 0 s after the last change: the last 1-3 changes are lost (expected, not required)
-FAIL kill 0.5 s after: sometimes all kept, sometimes the last 1-2 lost (expected, not required)
-FAIL kill 1 s after: all kept in 9 of 12 runs; 3 runs on a heavily loaded machine lost the last 1-2 (in one, a missed drag could not be ruled out)
-PASS kill 2 s after: all kept (8 of 8 runs, X11 and Wayland, SIGTERM and SIGKILL)
-PASS kill 3 s after: all kept (8 of 8 runs; unchanged main lost all 3 changes in 4 of 4)
-PASS changes close together: 3 quick changes = 1 write
-PASS idle 60 s after a change: 0 writes, 0 main-thread wakes, 0.00-0.02 s CPU (main: 0, 0, 0.00-0.01)
-PASS restart with nothing changed: no write from the second restart on (the first may write once, when the panel layout settles)
-PASS SIGKILL inside a save (at 3 syncs and 2 renames): config.toml whole every time; a small temporary file can stay behind. Unchanged main writes atomically too, so this check does NOT fail on main and has no new test
-PASS read-only settings folder: keeps running, file untouched, logged on quit as before
-PASS full disk: keeps running, logged, retries with growing pauses (up to 30 s), change saved after space is freed
-PASS two windows, different settings: both kept (unchanged main lost the other window's theme). Same setting in both: the last change wins. A window shows the other's change only after a restart, as before
-PASS portable copy: settings only in PdfCraftData
-PASS startup options (--two-paged, --mode, --zoom, --layout, --default-mode): same settings stored as main after a clean quit
-PASS 5 new tests pass with the fix and all 5 fail on unchanged main
-PASS cargo fmt --check; clippy -D warnings (pdfcraft-ui-egui, pdfcraft)
-PASS cargo test -p pdfcraft-ui-egui: 681 unit, 1922 integration, others; no failures, and none on unchanged main
-PASS cargo xtask layers, parity; web app compiles (cargo check, wasm32)
-FAIL clippy for wasm32: existing warnings in pdfcraft-render, not touched here
-NOT CHECKED: a real GPU, KDE Plasma/KWin, a real logout or shutdown, Windows, macOS, the web app in a browser, the perf tests, the .deb/.rpm/AppImage packages (the tarball is the plain program).
-NOT FIXED: app.ron (window size, egui memory) is still written by eframe only, every 30 s while drawing or on quit, and not atomically; the page last scrolled to is saved as before.
+NOTE: Review round done as one new commit on top of 6c217f6c3 (no rebase, no force-push). PR text rewritten: status/settings-saved-pr.md. Merges cleanly with upstream fa0281a6c.
+NOTE: Test build (the save path changed): claude/test-build-settings-saved, pdfcraft-settings-saved-v2.tar.xz, sha256 7bb291bdffd9714cd63af457113515a3df43c9a20c51ac146bb2729783642c50 (needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
+NOTE: The KWin 6 results in the PR text are for 6c217f6c3 (v1). v2 changes the save path (lock handling, save on exit), so a short KWin repeat with v2 is worth doing before the PR.
+
+Review points:
+1 PR text: confirmed and fixed. The claim is limited to a process that ends without a window close, and the two other saves on main are named.
+2 take_merged_change: does not fit. It only says that merged values arrived; adopting them would switch the theme and move the panels of a window in use. Said in the code and the PR text.
+3 Lock wait: confirmed. With the lock held elsewhere the window froze 2050 ms; now under 200 ms. The save is skipped and tried again; after 2 s it goes ahead without the lock, as craft-libs does; a save still due at exit is finished first. One write takes 7-12 ms, 46-85 ms with a 4 MB stamp.
+4 Cloning: confirmed and fixed, the comparison moves two fields out and back and copies nothing. The snapshot itself still copies the stamp text once per look (about 1 ms at 4 MB in a debug build).
+5 Recent files: confirmed from the code, main does the same. The PR text says so, also for the panel layout, stamps and comment styles, and that it can now happen at the next save rather than at exit.
+6 Merged tree with fa0281a6c: compiles, clippy clean, all 8 new tests pass, full pdfcraft-ui-egui suite has no failures.
+
+Checks on the unpacked v2 tarball (real mouse and keyboard input, software drawing):
+PASS X11, 13 settings, 2 s idle, SIGTERM: 13/13 kept
+PASS X11, same, SIGKILL with Preferences open: 13/13 kept
+PASS Wayland (weston), same, SIGTERM: 13/13 kept
+PASS Wayland, same, SIGKILL with Preferences open: 13/13 kept
+PASS kill 2 s and 3 s after the last change: all kept (8 of 8 runs)
+FAIL kill 1 s after: all kept in 1 of 4 runs on a loaded machine, otherwise the last 1-2 changes lost (v1: 9 of 12; the limit asked for is about 2 s)
+FAIL kill 0 or 0.5 s after: the last changes are lost (expected, not required)
+PASS lock held by another process: window keeps answering (unchanged wait: FAIL, 2050 ms)
+PASS idle 60 s after changes, X11 and Wayland: 0 writes, 0 main-thread wakes
+PASS SIGKILL inside a save (3 syncs, 2 renames): config.toml whole every time
+PASS two windows, different settings: both kept
+PASS read-only folder; full disk with retry; portable copy; startup options same as main
+PASS 8 tests; the first 5 fail on unchanged main, the lock test fails with the waiting files, the quit test fails without the save on exit
+PASS cargo fmt --check; clippy -D warnings; xtask layers, parity; web app compiles (wasm32)
+PASS cargo test -p pdfcraft-ui-egui: 681 unit, 1925 integration, others; merged tree 711 and 1940; no failures
+NOT CHECKED: v2 on a real GPU or KWin, a full logout, Windows, macOS, the web app in a browser, two windows overwriting Recent in a real run.
+NOTE: weston's GL renderer crashed in this round's test machine, with unchanged main too, so the Wayland runs used weston's pixman renderer.
