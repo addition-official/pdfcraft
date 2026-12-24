@@ -1,14 +1,4 @@
 STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/tool-back-to-select b5fe0c338
-QUESTION: none
-NOTE: Follow-up: trimming to the hand-back on new branch claude/tool-hand-back (old branch kept as is).
-PASS cargo fmt --check
-PASS cargo clippy -D warnings (pdfcraft-annot, pdfcraft-render, pdfcraft-engine, pdfcraft-ui-egui, all targets)
-PASS cargo test -p pdfcraft-annot
-PASS cargo test -p pdfcraft-render
-PASS cargo test -p pdfcraft-engine
-PASS cargo test -p pdfcraft-ui-egui (lib 667; it 1881, 9 ignored as before)
-PASS new hand-back and grab tests fail on main code and pass with the change
-PASS cargo xtask parity
-PASS real window: Xvfb X11 and weston-in-Xvfb Wayland, xdotool, screenshots in status/tool-back-to-select/
-PASS packaged binary from the tarball (hand-back, move, pinned line chain)
+HEAD: addition-official/pdfcraft claude/tool-hand-back 50d93dd10
+QUESTION: 11 existing comments.rs tests that draw shapes in a row with one tool (not the pen test, restored as on main) now set the pin, checks unchanged; OK, or rewrite them to re-pick the tool? Recommended: keep the pin, listed in the PR.
+NOTE: Follow-up in progress on claude/tool-hand-back (old branch untouched): hand-back only, pen stays, refused edit fix, drawn-shape drag fix ported for main. Real window and test build next.
