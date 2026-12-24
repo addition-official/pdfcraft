@@ -367,3 +367,71 @@ fn the_hand_back_says_the_new_comment_is_selected_only_when_it_is() {
     assert!(h.query_by_label("Back to the Select tool").is_some(), "the hand-back is announced");
     assert!(h.query_by_label("Back to the Select tool. The new comment is selected").is_none(), "without claiming a selection");
 }
+
+fn cursor_over(h: &mut Harness<'static, PdfCraftApp>, p: (f32, f32)) -> egui::CursorIcon {
+    let p = at(h, p.0, p.1);
+    h.hover_at(p);
+    h.run_steps(2);
+    h.output().platform_output.cursor_icon
+}
+
+/// While a pinned shape tool stays, a press on an existing comment's outline moves it and the cursor over it says so; a
+/// press on empty page draws.
+#[test]
+fn a_pinned_shape_tool_takes_hold_of_the_comment_under_the_press() {
+    let _gpu = crate::gpu();
+    use CommentTool as T;
+    for tool in [T::Rectangle, T::Oval, T::Line, T::Arrow, T::Polygon, T::PolyLine] {
+        let mut h = harness(tool, true);
+        draw_one(&mut h, tool);
+        wait_for(&mut h, 1);
+        let from = on_shape(tool);
+        assert_eq!(cursor_over(&mut h, from), egui::CursorIcon::Move, "{tool:?}: the cursor over the shape offers to move it");
+        assert_ne!(cursor_over(&mut h, (240.0, 40.0)), egui::CursorIcon::Move, "{tool:?}: empty page keeps the drawing cursor");
+        let before = rect(&h);
+        drag(&mut h, from, (from.0 + 60.0, from.1 - 30.0));
+        assert_eq!(count(&h), 1, "{tool:?}: the press on the shape drew nothing new");
+        let after = rect(&h);
+        assert!(after[0] > before[0] + 20.0 && after[1] < before[1] - 10.0, "{tool:?}: the shape moved with the drag: {before:?} -> {after:?}");
+        assert_eq!(h.state().quick_tool, QuickTool::Comment(tool), "{tool:?}: moving a comment keeps the pinned tool");
+    }
+}
+
+/// With a pinned Rectangle, a press inside an earlier rectangle away from its outline still draws: boxes nest. A press on
+/// a handle of the selected rectangle resizes it.
+#[test]
+fn a_pinned_rectangle_draws_inside_a_rectangle_and_resizes_from_its_handle() {
+    let _gpu = crate::gpu();
+    let mut h = harness(CommentTool::Rectangle, true);
+    draw_one(&mut h, CommentTool::Rectangle);
+    wait_for(&mut h, 1);
+    assert_ne!(cursor_over(&mut h, (100.0, 100.0)), egui::CursorIcon::Move, "inside the box the tool draws");
+    let corner = (140.0, 60.0);
+    assert_ne!(cursor_over(&mut h, corner), egui::CursorIcon::Crosshair, "the corner handle shows a resize cursor");
+    let before = rect(&h);
+    drag(&mut h, corner, (170.0, 30.0));
+    assert_eq!(count(&h), 1, "the handle press drew nothing new");
+    let after = rect(&h);
+    assert!(after[2] > before[2] + 15.0 && (after[0] - before[0]).abs() < 2.0, "the corner resized the box: {before:?} -> {after:?}");
+    drag(&mut h, (90.0, 120.0), (120.0, 90.0));
+    wait_for(&mut h, 2);
+}
+
+/// A freehand drawing is taken hold of by its strokes under Select; the pen, which stays, writes across them.
+#[test]
+fn a_freehand_drawing_moves_by_its_stroke_and_the_pen_draws_across_it() {
+    let _gpu = crate::gpu();
+    let mut h = harness(CommentTool::Ink, false);
+    draw_one(&mut h, CommentTool::Ink);
+    wait_for(&mut h, 1);
+    drag(&mut h, (60.0, 85.0), (120.0, 85.0));
+    wait_for(&mut h, 2);
+    h.state_mut().quick_tool = QuickTool::Select;
+    h.state_mut().views[0].session.comments.clear_selection();
+    h.run_steps(2);
+    let before = rect(&h);
+    drag(&mut h, (60.0, 120.0), (120.0, 90.0));
+    let after = rect(&h);
+    assert_eq!(count(&h), 2);
+    assert!(after[0] > before[0] + 20.0 && after[1] < before[1] - 10.0, "the stroke moved with the drag: {before:?} -> {after:?}");
+}
