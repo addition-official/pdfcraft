@@ -1,7 +1,7 @@
 STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/note-text-cards eaf4046af
 QUESTION: none
-NOTE: Working on CodeRabbit round 2. The text and results below are for eaf4046af.
+NOTE: Working on CodeRabbit round 4. The text and results below are for eaf4046af.
 
 REPLY TEXT (all in eaf4046af):
 1. Right. The card is no longer posted before commands, so a Save dropped as stale changes nothing. Test: `a_save_for_another_tab_does_not_post_the_card`.
