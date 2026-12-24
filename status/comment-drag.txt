@@ -1,6 +1,7 @@
-STATUS: DONE
-HEAD: drag 41d184f91 (claude/comment-drag-one-copy, #10967), handles e3715b892 (claude/comment-handle-press, #10966)
+STATUS: WORKING
+HEAD: drag 2e4514615 (claude/comment-drag-one-copy, #10967), handles e3715b892 (claude/comment-handle-press, #10966, unchanged)
 QUESTION: none
+NOTE: round 3: points 1, 3 and 4 real and fixed, point 2 hardened (not reproduced), point 5 not real; drag pushed, checks pass. Now: drag-handles-3 and the window checks.
 NOTE: review points 1-7 settled in one commit per PR. Reply texts (one line per point) and the changed description sentences: status/comment-drag-replies.md. Full PR texts: status/comment-drag-pr.md, status/comment-handle-press-pr.md (KWin line left for you).
 NOTE: test build drag-handles-2 on claude/test-build-drag-handles (d57137d6a): main f38a5d825 + both branches, release; pdfcraft-drag-handles-2.tar.xz sha256 e098560304135f1adf39308d6e49e14109f9be466ddf5a8dd8cc37538b9167fd. README adds checks 15-18 (two drags then Esc, overlapping comments, text changed after a drop, corner dragged sideways).
 NOTE: main now hands the tool back to Select after drawing; merging both onto it needed two small conflict fixes (page_tools.rs: drag's held-cursor slot on main's new CommentsTool::new; tool.rs: reach then held cursor at the reached point). The PR branches were not rebased.
