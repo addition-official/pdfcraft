@@ -12,10 +12,10 @@ A debug build painted the warning while the pointer moved. A release build paint
 |---|---|---|
 | over the page | 50% | 0% |
 | over the page's lower left quarter | 50% | 1 frame, the first |
-| over the whole window, a rectangle selected | 53%, up to 7 in a row | 0% |
-| dragging the rectangle's corner | 50% | 0% |
+| over the whole window, a rectangle selected | 53 to 54%, up to 9 in a row | 0% |
+| dragging the rectangle's corner | 50 to 51% | 0% |
 
-The second layout added 6.6 to 7.8 ms (median), so such a frame took 14 to 16 ms instead of 7 to 8, about a whole frame at 60 Hz. (Software rendering; the numbers are egui's passes only, without painting.)
+Three runs of each, on the last commit. On `main` the second layout added 4.7 to 5.9 ms (median), so a frame laid out twice took 9 to 12 ms instead of 5 to 6. (Software rendering; the numbers are egui's passes only, without painting.)
 
 ## Cause
 
@@ -42,11 +42,11 @@ No reruns are suppressed: a frame in which something really changes size still r
 
 All four fail without the fix.
 
-Three existing tests counted frames against the test clock, which moves on with every extra run, so they had come to depend on the extra runs. They check the same things and pass with and without the fix:
+Three existing tests counted frames against the test clock, which moves on with every extra run, so they had come to depend on the extra runs. They check the same things, as strictly, and pass with and without the fix:
 
 - `xfa_enter_and_exit_scripts_run_whenever_the_focus_moves` lets the earlier cards run out first, so the card it finds is the one it caused.
-- `the_progress_card_shows_the_stage_and_cancels` gives the card's new text four frames instead of two.
-- `reduce_file_size_doesnt_ask_while_a_run_is_going` finds its announcement in the status text when the one before it is still held there.
+- `the_progress_card_shows_the_stage_and_cancels` takes one more frame. Cancel ends the card, and the run's new one shows a frame after it is posted, as on `main` when a frame runs once.
+- `reduce_file_size_doesnt_ask_while_a_run_is_going` lets the run's own announcement end first, then steps until the refusal is announced, by its exact text.
 
 ## Verification
 
@@ -57,9 +57,12 @@ Ran, on Linux:
 - A release build in a real window under Xvfb and under weston: fast sweeps, a slow line, small jiggles and a corner drag, on a plain and a busy page, at 100% and 200%, light and dark. 16 recordings, 12,261 frames, the whole window checked by script: nothing changed away from the pointer except the dragged rectangle. One layout rerun is logged per session; four of the same sessions on `main` log 290 to 401.
 - 14 screenshots compared with `main` (the ends of those sessions, hovering a comment, hovering added text, a floating Comments panel, undo and redo, a resized window, switched tabs): identical pixel for pixel.
 
-The times and shares in the table were measured before the outline calls were removed (they were placed at a rect then, which also ends the reruns).
+- On KWin 6 with GPU rendering: 25 s of the same pointer movement logged 5 reruns instead of 61, on a plain and on a heavy page, with the same picture and no panic.
+- Merged with `main` at fa0281a6c: it compiles, clippy is clean, and the crate's tests pass (711 unit, 1936 integration).
 
-Did not run: other operating systems, a real GPU, KDE, a screen reader, the repository-wide `cargo xtask` checks.
+The window recordings, the screenshots and the KWin run used a build from before the last two commits, which change only tests and a lint attribute.
+
+Did not run: Windows, macOS, a screen reader, and `cargo xtask` beyond `parity` and `layers`, which pass.
 
 To count reruns: `RUST_LOG=info,craft_ui::rerun=debug`, then count the lines with "asks for a rerun".
 
