@@ -17,8 +17,8 @@ Every placement assigned over the open card (`CommentView::composer`), and page 
 The rule is written above `composer()` in `tools/comments/composer.rs`:
 
 - Leaving the card posts it as one undo step: a click or drag on the pages, the page's menu, Escape, another tool or another tab.
-- What reads the document (Save, printing, an export) posts it first, and stops when the document refuses it. So does closing a second view of the document. Closing the document asks, and so do Quit and a reload of a changed file, for a card in any of its tabs.
-- Every other command, Undo and Redo among them, and a dialog leave it open. It stays while the document holds the same page object and, for an edit, the same comment object in the same place.
+- What reads the document (Save, printing, an export) and any other edit of it (a page moved, a redaction, another comment) post it first, as its own undo step, and stop when the document refuses it. So does closing a second view of the document. Closing the document asks, and so do Quit and a reload of a changed file, for a card in any of its tabs.
+- Every other command and a dialog leave it open. So do Undo and Redo, while the document holds the same page object and, for an edit, the same comment object in the same place.
 
 "Typed" means the text differs from what the card opened with, so an untouched card never writes over anything.
 
@@ -28,7 +28,8 @@ The queued drafts of Add text (142bc2a17) are not reused: they guard a `pending_
 
 ## Not covered
 
-- A card whose page or comment goes away (deleted, moved, redacted, or the file reloaded or reverted) closes, as on `main`. So does the card of a comment written inline in `/Annots`, with any change of the document.
+- A card whose page or comment goes away by Undo, Redo, a reload or a revert closes, as on `main`. So does the card of a comment written inline in `/Annots`, with any Undo.
+- OCR and scripts change the document without the usual edit path, so they do not post a card; it stays while its page and comment do.
 - The Comments panel's boxes and a note's pop-up can still lose text, as on `main`.
 - A post refused after the card's own Post button: #4626.
 - An input method composing when the card is left: the field keeps the composing text as typed, as every text field here does. Not covered by a test.
@@ -40,7 +41,7 @@ The queued drafts of Add text (142bc2a17) are not reused: they guard a `pending_
 ## Verification
 
 - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` for `pdfcraft-ui-egui` and `pdfcraft-engine`, `cargo xtask layers`, `cargo xtask parity`: pass.
-- In a real window: a release build on X11 and on Wayland (both under Xvfb), driven with xdotool, then saved and the file read back. 52 checks on each, all pass.
+- In a real window: a release build on X11 and on Wayland (both under Xvfb), driven with xdotool, then saved and the file read back. 54 checks on each, all pass.
 - Not run: `cargo xtask ci` as a whole, macOS, Windows, a real input method, a screen reader.
 
 <<< KWIN 6 RESULTS >>>

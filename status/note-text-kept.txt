@@ -1,52 +1,57 @@
-STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/note-text-cards dcc2908f0
+STATUS: DONE
+HEAD: addition-official/pdfcraft claude/note-text-cards f9ba3d4f3
 QUESTION: none
-NOTE: Working on round 5. The text and results below are for dcc2908f0.
-BUILD: branch claude/test-build-note-text-cards, pdfcraft-note-text-cards-v4.tar.xz, sha256 decc840dc15f691aebf6d565c9e36b3a1cd80affc5aea9fe8f9fe2b41d5676d3 (README.md inside; built from dcc2908f0)
+BUILD: branch claude/test-build-note-text-cards, pdfcraft-note-text-cards-v5.tar.xz, sha256 c0d5e8a6f7c9d7ba715a412b26f972c18334dfe7802f084afe7fa3fec3ce85aa (README.md inside; built from f9ba3d4f3)
 PR TEXT: status/note-text-cards-pr.md (short; one line left for the KWin results)
 
-REPLY TEXT, all rounds (one line per point; everything is in dcc2908f0):
+REPLY TEXT, all rounds (one line per point; everything is in f9ba3d4f3):
 Round 1
 1. A stale Save changes nothing: the card is no longer posted before commands, so nothing is left to test there.
-2. Save, Print and exports post the card first and stop, with one notice, when the document refuses it; the card stays. `a_refused_card_stops_save_and_is_kept`
+2. Save, Print and exports post the cards in every tab first and stop, with one notice, when the document refuses it; the card stays. `a_refused_card_stops_save_and_is_kept`
 3. Each view's card is handled on that view. `escape_posts_the_card_of_its_own_pane`
 4. Text in Escape's own frame goes in at the caret. `a_letter_in_the_frame_of_escape_goes_in_at_the_caret`
 5. Close and Quit ask first and post only on Save. `closing_one_view_of_two_asks_before_posting`
 6. Undo and Redo leave the card open. `undo_and_redo_leave_the_card_open`
 Round 2
-7. A card is matched by object reference, never by name or look, and is not moved: if its page or comment is another object, it closes. `a_card_closes_when_its_page_or_comment_is_another`
-8. An untouched edit card is never posted over an Undo. `an_untouched_edit_card_is_not_posted_over_an_undo`
+7. A card is matched by object reference, never by name or look, and is not moved. `undo_closes_the_card_of_another_page_or_comment`
+8. An untouched edit card closes when Undo changed its comment's text, so nothing old is posted. `undo_closes_the_card_of_another_page_or_comment`
 9. Other commands and dialogs leave the card open. `a_command_or_a_dialog_leaves_the_card_open`
 10. A view that closes posts its card first, and stays when that is refused. `a_view_that_closes_posts_its_card_first`
 Round 3
-11. Redaction: an edit card closes when its comment is gone; nothing becomes a new note. `a_redacted_comments_text_stays_out_of_the_file`
-12. A comment without an object reference can't be told from another, so its card closes with any change of the document. `a_card_closes_when_its_page_or_comment_is_another`
+11. Redaction: the card is posted before the redaction runs, so its text is redacted with the comment, and nothing becomes a new note. `a_redacted_comments_text_stays_out_of_the_file`
+12. The card of a comment without an object reference is posted before any other edit; only Undo, Redo or a reload closes it. `another_edit_posts_the_card_first`
 13. Don't Save on Quit closes every tab of the document, and the quit ends. `quitting_asks_and_answers_for_both_panes`
 14. The opening text is noted before the card is first drawn. No failing test: a key in that first pass did not reach the field when tried.
 Round 4
 15. Reload: the card also closes when the document was loaded again (`reload_generation`), in every view, and a typed card in any view makes the watcher ask instead of reloading. `a_typed_card_in_any_view_holds_the_reload_and_closes_with_one_asked_for`
 16. Quit's question looks at every tab of the document. `quitting_asks_and_answers_for_both_panes`
-17. A new card closes when its page is deleted or moved. `a_card_closes_when_its_page_or_comment_is_another`
+17. A card is never moved to another page: it is posted before the page is deleted or moved. `another_edit_posts_the_card_first`
 18. close.rs:355: that code is replaced. Don't Save on quit closes all the document's tabs in a loop, so typing of any kind in another tab can't keep the quit from ending.
 
-Point 18 is answered from the code at that line: the comment itself was not opened, so check that it asks for nothing else.
-Behavior to know: inserting or moving pages before the card's page also closes the card, as on main. An inline comment's card (rare files) now closes with any edit, which is stricter than main; keeping it could write into another comment.
+Round 5
+19. Another edit (pages 2 and 3 changing places, say) no longer closes a typed card: every edit posts the document's typed cards first, each as its own undo step, and does not run when one is refused. `another_edit_posts_the_card_first`, `a_refused_card_stops_save_and_is_kept`
+20. The same rule settles the inline annotation; its test now expects the text to be kept.
+21. Print and the exports post the cards in every tab, with the function Save uses. `escape_posts_the_card_of_its_own_pane`
+22. Undo and Redo: a typed card stays while its page and comment are the same objects; an untouched one closes when its comment's text changed. `undo_closes_the_card_of_another_page_or_comment`
 
-TAKEN OUT: following a page or comment to a new place, turning a card into a new note, refreshing an untouched card's text, a new function in pdfcraft-annot, the suppressed empty card in split view's other pane, and 8 tests that repeated others.
-KEPT beyond the short list, because without it typed text is lost: the caret goes after the text when a card gets the focus back (the field selects everything, so the next key would replace it), and text arriving in Escape's own frame.
-KEPT for accessibility: a post without the Post button is announced.
+REDACTION: the saved file has none of the comment's text, typed or stored, and holds one revision only (also with an inline comment, a card in the other pane, a Save in the same pass, and Ctrl+Z in the next card). Undo of the redaction itself restores the comment, as on main.
+
+IS THE RULE SMALLER? About the same: app and library code is +305 -33 lines (was +297 -41), because round 4 had already removed most of what it replaces. It sits in one place, where every ordinary edit goes through, so I carried on. Taken out in exchange: the refusal handling in the function that closes a second view.
+NOT ON THAT PATH: OCR and scripts change the document directly and do not post a card. It stays while its page and comment are the same objects, and closes otherwise, as on main.
+Point 18 is answered from the code at that line; the comment itself was not opened.
 
 PR DESCRIPTION, no longer true (replaced in the updated file):
-- "It stays with the page and the comment it opened for ... the text stays open as a new note's."
-- The mention of `control_keys_post_and_cancel_a_comment_card` (removed) and of `pdfcraft-annot`.
+- "Every other command, Undo and Redo among them, and a dialog leave it open. It stays while the document holds ..."
+- Not covered: "A card whose page or comment goes away (deleted, moved, redacted ...)". Only Undo, Redo, a reload and a revert are left there.
 - Test counts and the numbers under Verification.
 
-Size: +892 lines in all against main (was +1056), 297 of them in app and library code (was 332).
+Size: 922 lines added in all against main (was 892).
 
 PASS cargo fmt --check, clippy -D warnings (ui-egui and engine, all targets), xtask layers, xtask parity
 PASS cargo test -p pdfcraft-ui-egui (lib 712, tests/it 1,952 with 9 ignored as before) and -p pdfcraft-engine (1,050)
-PASS new tests: the card, quit and reload tests of round 4 fail on e96cb76fb; the redaction and quit tests fail on e6b49b83b; all pass on dcc2908f0
-PASS archive unpacked and run: redaction, quit from split view, text box, Undo and Redo with a card open, window X [X11 + Wayland]
+PASS new tests: `another_edit_posts_the_card_first`, `undo_closes_the_card_of_another_page_or_comment`, `a_refused_card_stops_save_and_is_kept` and `escape_posts_the_card_of_its_own_pane` fail on dcc2908f0 and pass on f9ba3d4f3
+PASS the two blank page window checks fail on dcc2908f0
+PASS archive unpacked and run: redaction, blank page with a card open, Undo and Redo with a card open, window X [X11 + Wayland]
 PASS Cancel by Tab and Enter [X11 + Wayland]
 PASS Cancel discards [X11 + Wayland]
 PASS Comments panel closed [X11 + Wayland]
@@ -63,6 +68,8 @@ PASS Print dialog opened and closed [X11 + Wayland]
 PASS Select button in the toolbar [X11 + Wayland]
 PASS Undo, Redo, Undo with a card open, type on, click elsewhere [X11 + Wayland]
 PASS another tool from the palette [X11 + Wayland]
+PASS blank page inserted with a card open: posted first [X11 + Wayland]
+PASS blank page inserted with an edit card open: saved first [X11 + Wayland]
 PASS click elsewhere right after the last key, 5 times [X11 + Wayland]
 PASS click elsewhere, typed slowly [X11 + Wayland]
 PASS comment emptied, click elsewhere, Escape: its text stays [X11 + Wayland]
@@ -99,4 +106,4 @@ PASS text box: tab switched away and back [X11 + Wayland]
 PASS text box: window X asks, Save [X11 + Wayland]
 PASS window X asks; Save writes the note [X11 + Wayland]
 PASS zoom command with a card open, type on [X11 + Wayland]
-Not checked: page deletion, a file reloaded under a card, and typed cards in both panes at once are covered by tests only, not in a real window; a refused post (tests only); KWin or a real GPU, a real input method, macOS, Windows, a screen reader, cargo xtask assets/wasm/i18n-report.
+Not checked: pages moved, turned or deleted under a card, a file reloaded under a card, typed cards in both panes at once, Print and Export with the card in the other pane, and a refused post are covered by tests only, not in a real window; KWin or a real GPU, a real input method, macOS, Windows, a screen reader, cargo xtask assets/wasm/i18n-report.
