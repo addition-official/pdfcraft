@@ -1,17 +1,10 @@
 STATUS: DONE
-HEAD: drag 2e4514615 (claude/comment-drag-one-copy, #10967), handles e3715b892 (claude/comment-handle-press, #10966, unchanged)
+HEAD: drag 6f9ff55fe (claude/comment-drag-one-copy, #10967), handles e3715b892 (claude/comment-handle-press, #10966, unchanged)
 QUESTION: none
-NOTE: round 3 (CodeRabbit on 41d184f91) settled in one commit on the drag branch; nothing changed on the handle branch. Reply lines and the changed description sentences: status/comment-drag-replies.md (round 3 at the top). PR texts updated: status/comment-drag-pr.md; status/comment-handle-press-pr.md is unchanged.
-NOTE: test build drag-handles-3 on claude/test-build-drag-handles (00fa9b188): main f38a5d825 + drag 2e4514615 + handles e3715b892, release; pdfcraft-drag-handles-3.tar.xz sha256 0c822f8639d1f9197bb48bff3d03253de212790d682f9176ea5ed874d006bc8a. README adds check 19 (close comments zoomed out); the limits line no longer says layered comments only move their frame.
-NOTE: correction: my earlier note that main hands shape tools back to Select was wrong. The merge conflict was only that CommentsTool::new takes different arguments on main. That claim is in no PR text or README.
-PASS: point 1 real (a tile reaches two device pixels past its box): margin from the tiles' own scale; unit test previews_meet_where_their_tiles_reach_each_other fails with the old 1 pt margin
-PASS: point 2 real in the code, not reproduced: the drop frame reruns for layout, so the loader discards the earlier revision's drawing. Sweep on a heavy page, second release 0.15-1.6 s after the first in 15 ms steps, 97 pairs: 0 doubled frames on drag-handles-1 and on drag-handles-3. Hardened anyway: an edit applied while a preview waits runs the frame again (discard_pass), or ends the previews where it can't. No test possible: the harness already reruns that frame, so a test passes either way.
-PASS: point 3 real (inline comment: only its frame moved): comment_under returns None for inline comments, the drag layer moves the look as on main; test a_comment_written_inline_is_dragged_with_its_look fails without the fix
-PASS: point 4 real (checked with a file: with the layer on in the viewer, the copy drew nothing for form /OC and for BDC /OC): annotation_on_layer looks through the appearance; engine test a_comment_drawn_on_a_layer_is_not_copied_to_drag fails without the fix
-PASS: point 5 not real: the tool host calls hover only with no button held, so during a gesture the tool sees only drag/release with the offset pointer; no change
-PASS: drag branch: fmt, clippy (annot, engine, ui-egui) -D warnings, tests annot 272, engine 1090, ui-egui 667 unit + 1891 integration + others, xtask parity, xtask layers
-PASS: merged tree (main + both): clippy -D warnings, 153 comments integration tests, 714 ui-egui unit tests, release build
-PASS: window X11 on drag-handles-3: 6 repeated-drag recordings (plain, busy, heavy; short and long gaps) 0 problem frames; two drags then Esc 0 on busy and plain; overlapping comments 0 doubled frames (2 heavy, 1 light); release sweep 0 of 97 pairs
-PASS: window weston on drag-handles-3: 2 recordings (busy, heavy) 0 problem frames
-PASS: window handles on drag-handles-3: edge and corner, -6..6 px resize, 7..8 px move, as before
-NOTE: not run: cargo xtask ci, cargo xtask wasm, other crates' tests; no window check of close comments zoomed out (unit test only) or of inline and layered comments (tests only); the handle branch's checks were not rerun, as it did not change.
+NOTE: round 4: one commit on the drag branch, comment_cover.rs only. Reply lines and the changed sentence: status/comment-drag-replies.md (round 4 at the top); status/comment-drag-pr.md updated (one Limits sentence, one test name).
+NOTE: test build drag-handles-4 on claude/test-build-drag-handles (c441ac016): main f38a5d825 + drag 6f9ff55fe + handles e3715b892 (same base as drag-handles-3), release; pdfcraft-drag-handles-4.tar.xz sha256 f8e0300f22262cf0d8d4a082908c949a710c935e9f887cc44929009cedfdc64d. README as -3.
+PASS: point 1 real: `!failed` alone would not hold, since Rendered::ask clears it when the tile is asked again at another zoom (comment passing back and forth). A failed tile now drops its source and picture, so it is never asked again for that preview, and drawing() leaves out a comment any of whose pictures of the page under it failed. Unit test a_comment_whose_page_under_it_fails_is_left_to_the_drag_layers fails without the fix (at the failure), and with `!failed` alone (at the retry).
+PASS: point 2 no change: agreed, main's comment_layer copy has no layer check at all, so no step back.
+PASS: fmt, clippy ui-egui -D warnings, ui-egui tests 668 unit + 1891 integration + others
+PASS: window X11 on drag-handles-4: repeated drags plain and heavy 0 problem frames; two drags then Esc 0; overlapping comments on the heavy page 0 doubled frames
+NOTE: not run: annot and engine tests (unchanged this round), xtask parity/layers (no change they cover), cargo xtask ci, cargo xtask wasm, weston and handle window checks (short set as asked), a window check of a page that can't be rendered whole (unit test only).

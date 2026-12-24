@@ -1,3 +1,15 @@
+# Round 4 (CodeRabbit on 2e4514615)
+
+## Reply for storytold/pdfcraft#10967 (drag, 6f9ff55fe)
+
+1. (page under the comment can't be rendered whole) Right: `under.failed` stopped the laying but not `drawing()`, so the drag layer stepped aside and only the frame moved. `!failed` alone wasn't enough, as `Rendered::ask` clears it when the tile is asked again at another zoom, which would hand the comment back and forth. A failed tile now drops its source and picture, so it is never asked again for that preview, and `drawing()` doesn't name a comment any of whose pictures of the page under it failed (comment_cover.rs, `Rendered::receive`, `Preview::drawing`). The comment is then dragged as on `main`. `a_comment_whose_page_under_it_fails_is_left_to_the_drag_layers` fails without it, at the failure and, with `!failed` alone, at the retry.
+2. (Pattern and soft mask resources in `uses_layers`) Left as it is: `comment_layer` on `main` makes the same copy with no layer check at all, so such a comment is no worse here than there.
+
+## Description sentence that changed (#10967)
+
+- Limits, added: "So is a comment whose page under it can't be rendered whole (content cut short, or an error)."
+- Tests: the new unit test listed.
+
 # Round 3 (CodeRabbit on 41d184f91)
 
 ## Reply for storytold/pdfcraft#10967 (drag, 2e4514615)
