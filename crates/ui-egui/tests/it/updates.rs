@@ -282,3 +282,17 @@ fn saving_at_the_restart_question_writes_the_file_and_quits() {
     assert_eq!(name.as_deref(), Some("Changed"), "the change is in the file");
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
+
+/// A labelled build (`PDFCRAFT_BUILD_LABEL`, as the personal builds are) runs under a version the updater can't read as a
+/// release, and it offers an update only over a version it can read: so it never offers to replace the labelled build.
+/// The same version without the label is one it updates from.
+#[test]
+fn a_labelled_build_is_never_offered_a_release() {
+    let version = pdfcraft_engine::build_info::VERSION;
+    let runs_as = |version: &str| craft::update::self_update::current_version(&pdfcraft_ui_egui::UPDATE_APP, version);
+    assert!(runs_as(version).is_some(), "{version} is a release's version");
+    for label in ["personal", "personal.2", "personal.3"] {
+        let labelled = format!("{version} ({label})");
+        assert_eq!(runs_as(&labelled), None, "{labelled} is no release's version");
+    }
+}
