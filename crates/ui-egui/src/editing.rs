@@ -295,15 +295,22 @@ impl PdfCraftApp {
                 // drop its highlight now, not on the next frame (which only comes with the next input).
                 view.session.picked_image = None;
                 self.wake.wake();
-                if matches!(edit, Edit::AddAnnotation(_)) {
-                    // A released drawing's raster can come now: it will have the annotation.
-                    view.session.comments.drawings_committed();
-                } else {
-                    // Only a new drawing waits on its raster; any other edit may remove or move it.
-                    view.session.comments.settling.clear();
-                }
+                view.session.comments.drawings_after(&edit, info);
                 view.session.signature_drag.committed(&edit, doc.edit_generation());
                 view.session.move_background.committed(&edit, doc.edit_generation());
+                view.session.comment_cover.committed(&edit, doc.content_generation());
+                // A preview goes on over the page's picture of a revision it saw drawn. The page is
+                // asked for at this edit's revision before the frame ends, so a drawing of an earlier
+                // one finishing meanwhile is thrown away and never shown under it; where this pass
+                // can't run again, the previews end.
+                if view.session.comment_cover.settling() {
+                    if craft::ui::runtime::frame::discardable(ctx) {
+                        craft::ui::runtime::frame::discard_pass(ctx, "the page is asked for at the edit just applied");
+                    } else {
+                        view.session.comment_cover.end_settling();
+                    }
+                }
+                view.session.comments.released = None;
                 view.session.text_background.committed(&edit);
                 // A form edit that leaves the pages and XFA as they were: the pages its fields are
                 // on, and the values that show over them until those pages' rasters have them.
@@ -1520,6 +1527,11 @@ impl PdfCraftApp {
             self.finish_fill_text_placement(ctx, i, text_placement, false, false);
             return self.finish_queued_text(i, queued_text, false);
         };
+        // A released comment's frame is drawn where it went only while its edit waits: applied or refused, it is the
+        // document's again.
+        if let Some(view) = self.views.get_mut(i) {
+            view.session.comments.released = None;
+        }
         // Another page editor can replace the queued edit. Only this draft's actual placement
         // may clear it; accepting an unrelated edit must leave the user's text available.
         let placing_text = text_placement.is_some()

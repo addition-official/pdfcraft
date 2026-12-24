@@ -51,6 +51,8 @@ pub(crate) struct CommentsTool<'a> {
     hidden: bool,
     caret: Option<CaretSnap>,
     image_aspect: Option<(craft::review::AnnotationId, f64)>,
+    /// Where the cursor of the handle the open press took is kept (`CommentView::held_cursor`).
+    held: Option<&'a mut Option<CursorIcon>>,
 }
 
 impl<'a> CommentsTool<'a> {
@@ -72,6 +74,7 @@ impl<'a> CommentsTool<'a> {
             hidden: false,
             caret: None,
             image_aspect: None,
+            held: None,
         }
     }
 
@@ -85,6 +88,12 @@ impl<'a> CommentsTool<'a> {
     /// hidden.
     pub(crate) fn settings(mut self, quick: QuickTool, prefs: &'a CommentPrefs, allowed: bool, hidden: bool) -> Self {
         (self.quick, self.prefs, self.allowed, self.hidden) = (quick, Some(prefs), allowed, hidden);
+        self
+    }
+
+    /// Where the cursor of the handle the open press took is kept for its drag.
+    pub(crate) fn held(mut self, held: &'a mut Option<CursorIcon>) -> Self {
+        self.held = Some(held);
         self
     }
 
@@ -266,6 +275,17 @@ impl CanvasTool for CommentsTool<'_> {
             self.annotate.page = page;
             self.annotate.annotations = if self.hidden { Vec::new() } else { self.annotations(page) };
         }
+        // The handle a press takes keeps its cursor for the drag.
+        let held = cx.space().and_then(|space| {
+            let at = space.view.to_doc(pointer.pos);
+            match self.annotate.cursor_at(at, space.view.doc_len(cx.slop), space.view.doc_len(cx.icon_side())) {
+                Cursor::System(icon) if is_resize(icon) => Some(icon),
+                _ => None,
+            }
+        });
+        if let Some(slot) = self.held.as_deref_mut() {
+            *slot = held;
+        }
         let action = self.annotate.press(pointer, cx);
         *self.pressed = action != ToolAction::Ignored;
         // A press on no comment passes through to the tool beneath (`EmptyPress::PassThrough`): it leaves the comments
@@ -360,6 +380,12 @@ impl CanvasTool for CommentsTool<'_> {
     fn cursor(&self, cx: &ToolContext<'_>) -> Cursor {
         if self.paste.is_some() && cx.pointer.is_some_and(|p| self.page_under(p.pos).is_some()) {
             return Cursor::System(CursorIcon::Grabbing);
+        }
+        // While a comment is dragged, the pointer keeps the face of what the press took: the
+        // grabbing hand for a move, the resize arrows of the edge or corner, the crosshair of a point.
+        if let Some(edit) = self.annotate.in_flight() {
+            let held = self.held.as_deref().copied().flatten().filter(|_| matches!(edit, AnnotationEdit::Resize { .. }));
+            return Cursor::System(held.unwrap_or_else(|| drag_icon(&edit, &self.annotate.annotations)));
         }
         let own = self.annotate.cursor(cx);
         if self.annotating() {
@@ -465,6 +491,9 @@ pub(crate) fn take_edits(view: &mut CommentView, map: &PageMap<'_>, info: &DocIn
     let mut edits = Vec::new();
     for event in view.tool.take_edits() {
         let (EditEvent::Commit { after, .. } | EditEvent::Set { after, .. }) = event else { continue };
+        if matches!(after, AnnotationEdit::Move { .. } | AnnotationEdit::Resize { .. } | AnnotationEdit::Reshape { .. }) {
+            view.released = Some(after.clone());
+        }
         if let AnnotationEdit::Create(a) = &after
             && let Some(tool) = CommentTool::from_kind(a.kind)
         {
@@ -526,5 +555,31 @@ pub(crate) fn page_after_text(cx: &PageCx<'_>, tool: QuickTool, finished: bool, 
             })
         });
         session.pending_edit = session.selection_marks_edit(edits.collect(), head);
+    }
+}
+
+/// Whether `icon` is one of a handle's resize arrows.
+fn is_resize(icon: CursorIcon) -> bool {
+    matches!(icon, CursorIcon::ResizeHorizontal | CursorIcon::ResizeVertical | CursorIcon::ResizeNwSe | CursorIcon::ResizeNeSw)
+}
+
+/// The cursor of a comment drag in flight: a resize shows the arrows of the edges it moves.
+fn drag_icon(edit: &AnnotationEdit, annotations: &[Marked]) -> CursorIcon {
+    let AnnotationEdit::Resize { id, rect } = edit else {
+        return if matches!(edit, AnnotationEdit::Reshape { .. }) { CursorIcon::Crosshair } else { CursorIcon::Grabbing };
+    };
+    let Some(was) = annotations.iter().find(|a| a.id == *id).map(|a| a.rect) else { return CursorIcon::Grabbing };
+    // Each axis: -1 when only its low edge moved, 1 when only its high edge did (y grows down).
+    let side = |lo: f64, hi: f64, to_lo: f64, to_hi: f64| match ((lo - to_lo).abs() > 1e-6, (hi - to_hi).abs() > 1e-6) {
+        (true, false) => -1,
+        (false, true) => 1,
+        _ => 0,
+    };
+    match (side(was.x0, was.x1, rect.x0, rect.x1), side(was.y0, was.y1, rect.y0, rect.y1)) {
+        (0, 0) => CursorIcon::Grabbing,
+        (0, _) => CursorIcon::ResizeVertical,
+        (_, 0) => CursorIcon::ResizeHorizontal,
+        (x, y) if x == y => CursorIcon::ResizeNwSe,
+        _ => CursorIcon::ResizeNeSw,
     }
 }

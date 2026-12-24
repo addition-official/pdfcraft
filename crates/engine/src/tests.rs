@@ -5460,6 +5460,65 @@ trailer << /Root 1 0 R >>
     assert!((138..=142).any(|x| px(&layer, x, 65)[..3] == [255, 0, 0]), "the square without an appearance is drawn");
 }
 
+/// A comment on a layer gets no copy of its own to drag: the copy numbers its objects anew, so the
+/// layers the viewer turned on or off can't be told in it, and the comment could show wrongly there.
+#[test]
+fn a_comment_on_a_layer_is_not_copied_to_drag() {
+    let pdf = |oc: &str| {
+        format!(
+            "%PDF-1.7
+1 0 obj << /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [5 0 R] /D << /OFF [5 0 R] >> >> >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /Annots [4 0 R] >> endobj
+4 0 obj << /Type /Annot /Subtype /Square /Rect [140 40 190 90] /C [1 0 0] {oc}>> endobj
+5 0 obj << /Type /OCG /Name (Notes) >> endobj
+trailer << /Root 1 0 R >>
+%%EOF"
+        )
+    };
+    let mut s = Session::new();
+    let plain = s.open("plain.pdf", None, Arc::new(pdf("").into_bytes()), None).unwrap();
+    assert!(s.get(plain).unwrap().comment_shape(0, 0).unwrap().is_some(), "a comment on no layer is copied");
+    let layered = s.open("layered.pdf", None, Arc::new(pdf("/OC 5 0 R ").into_bytes()), None).unwrap();
+    assert!(s.get(layered).unwrap().comment_shape(0, 0).unwrap().is_none(), "a comment on a layer is not");
+}
+
+/// A comment whose appearance is on a layer, by its form's `/OC` or by content marked as on one,
+/// isn't copied to be dragged either: the copy can't keep the viewer's choice of layers, so a layer
+/// turned on there would leave it showing nothing.
+#[test]
+fn a_comment_drawn_on_a_layer_is_not_copied_to_drag() {
+    let pdf = |form: &str, content: &str| {
+        let body = format!("1 0 0 rg {content}");
+        format!(
+            "%PDF-1.7
+1 0 obj << /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [5 0 R] /D << /OFF [5 0 R] >> >> >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /Annots [4 0 R] >> endobj
+4 0 obj << /Type /Annot /Subtype /Square /Rect [140 40 190 90] /C [1 0 0] /IC [1 0 0] /AP << /N 6 0 R >> >> endobj
+5 0 obj << /Type /OCG /Name (Notes) >> endobj
+6 0 obj << /Type /XObject /Subtype /Form /BBox [0 0 50 50] {form} /Resources {resources} /Length {} >>
+stream
+{body}
+endstream
+endobj
+trailer << /Root 1 0 R >>
+%%EOF",
+            body.len(),
+            resources = if content.contains("BDC") { "<< /Properties << /L 5 0 R >> >>" } else { "<< >>" },
+        )
+    };
+    let copied = |form: &str, content: &str| {
+        let mut s = Session::new();
+        let id = s.open("x.pdf", None, Arc::new(pdf(form, content).into_bytes()), None).unwrap();
+        assert!(s.set_layer_visible(id, 0, true), "the layer turns on");
+        s.get(id).unwrap().comment_shape(0, 0).unwrap().is_some()
+    };
+    assert!(copied("", "0 0 50 50 re f"), "an appearance on no layer is copied");
+    assert!(!copied("/OC 5 0 R", "0 0 50 50 re f"), "a form on a layer is not");
+    assert!(!copied("", "/OC /L BDC 0 0 50 50 re f EMC"), "content marked as on a layer is not");
+}
+
 #[test]
 fn flattening_fill_and_sign_keeps_other_comments_fields_and_undoes() {
     let (mut s, id) = session_with(1);
