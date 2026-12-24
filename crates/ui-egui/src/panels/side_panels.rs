@@ -541,6 +541,10 @@ pub(crate) struct DockSpecs {
     tools_title: String,
     /// Whether the Tools panel shows its footer bar.
     tools_footer: bool,
+    /// The narrowest the Tools panel goes: every row of the full All tools list shows whole, with its pin
+    /// ([`all_tools_width`](super::tools::all_tools_width)), in the interface's language and fonts. Measured each pass
+    /// the specs refresh; none before the first.
+    tools_least: f32,
     /// The toolbar's title.
     toolbar_title: String,
     /// The number of cells of the toolbar's rail.
@@ -558,9 +562,10 @@ pub(crate) struct DockSpecs {
 }
 
 impl DockSpecs {
-    /// The width limits of a Tools or side panel.
+    /// The width limits of a Tools or side panel. Tools keeps the room of its list, unless the window is too narrow for it.
     fn panel_limits(&self, panel: &PanelId) -> SizeLimits {
-        let min = egui::vec2(self.panel_min_width, 0.0);
+        let least = if *panel == PanelId::Tools { self.panel_min_width.max(self.tools_least) } else { self.panel_min_width };
+        let min = egui::vec2(least, 0.0);
         match self.fit_max_width.iter().find(|(fitted, _)| *fitted == panel.name()) {
             Some((_, max)) => SizeLimits::new(egui::vec2(min.x.min(*max), 0.0), egui::vec2(*max, SizeLimits::BOUND)),
             None => SizeLimits::at_least(min),
@@ -592,6 +597,7 @@ impl DockSpecs {
             signed: doc.map(|doc| doc.signatures.iter().filter(|signature| signature.signed).count()),
             tools_title: tools_title.to_owned(),
             tools_footer: !calc_order && super::tools::has_footer(app),
+            tools_least: 0.0,
             toolbar_title: tl!("Toolbar").to_string(),
             toolbar_cells: crate::hotbar::rail_cells(app),
             toolbar_body_height: None,
@@ -699,6 +705,8 @@ fn fit_max_widths(app: &PdfCraftApp, ui: &Ui, specs: &DockSpecs, shown: &dyn Fn(
 /// Reads the specs' inputs from the app, moving the specs' revision only when one changed.
 fn refresh_specs(app: &mut PdfCraftApp, ui: &Ui, shown: &dyn Fn(&PanelId) -> bool) {
     let mut specs = DockSpecs::of(app);
+    // Before the fit, which reads the panels' limits.
+    specs.tools_least = super::tools::all_tools_width(ui, true);
     // Fit the panels before giving up any of the page's least width.
     let room = dock_room(ui.available_width(), DockSizes::of_scope(ui).column);
     specs.page_min_width = room.page;
