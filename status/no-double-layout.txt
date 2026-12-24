@@ -1,6 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: pdfcraft claude/no-double-layout 8296b31cd (3 commits on upstream main 49dcfc2a1, merges clean into newer main); no craft-libs branch, none is needed
 QUESTION: none
+NOTE: Working on the pre-PR review points (tests, comments, PR text, check on newer main).
 NOTE: Test build: pdfcraft-no-double-layout.tar.xz alone on claude/test-build-no-double-layout (c947d60aa), sha256 79ee05ec67c9ecd488a9d6b6cec1c305dd4b4ec18cb6ddafcde79fbf8ef6ab3e, release build of 8296b31cd, README inside. PR text: status/no-double-layout-pr.md.
 NOTE: Cause, all in PdfCraft: (1) the Comments panel header had another width when measured than when drawn: every second frame twice while the panel is open, even with the mouse still; (2) the page size label counted as new panel content while it showed; (3) an outline for the comment or added text under the pointer sat in the layout, never drawn: every second frame while the pointer is over the page.
 NOTE: Cost in a release build of main: 50 to 53% of frames laid out twice while the pointer moves (15 to 17 a second at about 32 frames a second), 6.6 to 7.8 ms more each (about 8 -> 16 ms). With the fix: 0%, except the first frame of the page size label.
