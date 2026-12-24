@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: pdfcraft claude/settings-saved 6c217f6c3
 QUESTION: none
-NOTE: A changed setting is on disk about 1 second after the change (always within 2 s in the runs), also in an idle window; closing Preferences saves at once. PR text: status/settings-saved-pr.md. Based on upstream 22fd850fc; still merges cleanly with b2961f830.
+NOTE: Follow-up round: checking the review points (PR text, write cost and lock wait, compare without cloning, merge with current main).
 NOTE: Fix is in PdfCraft, not egui: the settings store already had a timed save that PdfCraft never called, and changing eframe's autosave would wake every idle eframe app. No upstream PR covers it.
 NOTE: Test build: branch claude/test-build-settings-saved, pdfcraft-settings-saved-v1.tar.xz, sha256 908ef4c855838d21fba7909c1bff317acc6f0d42e24b05991db0fe50d5f18530 (release build, stripped; needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
 NOTE: Every packaged check below used the unpacked tarball, with real mouse and keyboard input; software drawing.
