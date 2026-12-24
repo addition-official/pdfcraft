@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/note-text-cards 8e86af999
 QUESTION: none
-NOTE: Smaller rebuild on main fa0281a6c, cards on the page only (the Text box tool included). Test build: claude/test-build-note-text-cards, pdfcraft-note-text-cards-v2.tar.xz, sha256 e65a11160b506d722934c16eaa896da4d88e5d0c7f4731c77bb724f1e0d0de6d. PR text: status/note-text-cards-pr.md. claude/note-text-kept is unchanged.
+NOTE: Working on the CodeRabbit points on claude/note-text-cards. The results below are for 8e86af999.
 Review points: 1 done, tools/comments/tool.rs untouched. 2 right: the raw-input code is gone, Escape is taken from the delivered intent in the card's own pass, ui.key tests added. 3 no clean way in this repo; the workaround and the craft-libs change that would replace it (a close reason on CommentComposerOutput) are in the PR text. 4 a refused card is tried once; an emptied comment keeps its text; a card is posted as its tab is left, so a tool picked in another tab does not touch it; also fixed: a click in split view's other pane opened an empty card. Input method, partly disagree: the shared text field keeps composing text as typed when it loses focus, everywhere, so the comment has what the card showed; dropping it would lose text. Tested with a synthetic preedit only. 5 done, exact outcomes and tempfile, proved on fa0281a6c. 6 not reused: that code ties an Add text draft to a queued edit; the card is applied directly and put back if refused.
 Not covered, as on main: the Comments panel and note windows can still lose text; a card scrolled away and back has its text selected, so the next key replaces it; a refusal after the card's own Post button (#4626).
 PASS cargo fmt --check, clippy -D warnings (all targets), xtask layers, xtask parity
