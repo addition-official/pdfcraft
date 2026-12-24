@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/note-text-cards eaf4046af
 QUESTION: none
-NOTE: CodeRabbit points fixed in one commit, eaf4046af, one push, no force-push. Test build: claude/test-build-note-text-cards, pdfcraft-note-text-cards-v3.tar.xz, sha256 8a6f2923efa106143494a5a1a4ddbad38b76608fbf0f8c4ee5ecac894a81eefe. PR description to use: status/note-text-cards-pr.md (updated).
+NOTE: Working on CodeRabbit round 2. The text and results below are for eaf4046af.
 
 REPLY TEXT (all in eaf4046af):
 1. Right. The card is no longer posted before commands, so a Save dropped as stale changes nothing. Test: `a_save_for_another_tab_does_not_post_the_card`.
