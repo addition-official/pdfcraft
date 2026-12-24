@@ -1,57 +1,41 @@
-STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/note-text-cards f9ba3d4f3
+STATUS: DONE
+HEAD: addition-official/pdfcraft claude/note-text-cards 385c458c7 (one commit on f9ba3d4f3)
 QUESTION: none
-NOTE: Working on the final round. The text and results below are for f9ba3d4f3.
-BUILD: branch claude/test-build-note-text-cards, pdfcraft-note-text-cards-v5.tar.xz, sha256 c0d5e8a6f7c9d7ba715a412b26f972c18334dfe7802f084afe7fa3fec3ce85aa (README.md inside; built from f9ba3d4f3)
-PR TEXT: status/note-text-cards-pr.md (short; one line left for the KWin results)
+BUILD: branch claude/test-build-note-text-cards, pdfcraft-note-text-cards-v6.tar.xz, sha256 66c6ff1815e849c2836e625bb9567ae3c9727c98c49c3a36b33e1e9a5ebf1fc3 (README.md inside; built from 385c458c7)
+PR TEXT: status/note-text-cards-pr.md (reply text and changed sentences at the top, then the whole description)
 
-REPLY TEXT, all rounds (one line per point; everything is in f9ba3d4f3):
-Round 1
-1. A stale Save changes nothing: the card is no longer posted before commands, so nothing is left to test there.
-2. Save, Print and exports post the cards in every tab first and stop, with one notice, when the document refuses it; the card stays. `a_refused_card_stops_save_and_is_kept`
-3. Each view's card is handled on that view. `escape_posts_the_card_of_its_own_pane`
-4. Text in Escape's own frame goes in at the caret. `a_letter_in_the_frame_of_escape_goes_in_at_the_caret`
-5. Close and Quit ask first and post only on Save. `closing_one_view_of_two_asks_before_posting`
-6. Undo and Redo leave the card open. `undo_and_redo_leave_the_card_open`
-Round 2
-7. A card is matched by object reference, never by name or look, and is not moved. `undo_closes_the_card_of_another_page_or_comment`
-8. An untouched edit card closes when Undo changed its comment's text, so nothing old is posted. `undo_closes_the_card_of_another_page_or_comment`
-9. Other commands and dialogs leave the card open. `a_command_or_a_dialog_leaves_the_card_open`
-10. A view that closes posts its card first, and stays when that is refused. `a_view_that_closes_posts_its_card_first`
-Round 3
-11. Redaction: the card is posted before the redaction runs, so its text is redacted with the comment, and nothing becomes a new note. `a_redacted_comments_text_stays_out_of_the_file`
-12. The card of a comment without an object reference is posted before any other edit; only Undo, Redo or a reload closes it. `another_edit_posts_the_card_first`
-13. Don't Save on Quit closes every tab of the document, and the quit ends. `quitting_asks_and_answers_for_both_panes`
-14. The opening text is noted before the card is first drawn. No failing test: a key in that first pass did not reach the field when tried.
-Round 4
-15. Reload: the card also closes when the document was loaded again (`reload_generation`), in every view, and a typed card in any view makes the watcher ask instead of reloading. `a_typed_card_in_any_view_holds_the_reload_and_closes_with_one_asked_for`
-16. Quit's question looks at every tab of the document. `quitting_asks_and_answers_for_both_panes`
-17. A card is never moved to another page: it is posted before the page is deleted or moved. `another_edit_posts_the_card_first`
-18. close.rs:355: that code is replaced. Don't Save on quit closes all the document's tabs in a loop, so typing of any kind in another tab can't keep the quit from ending.
+THE FOUR POINTS
+1. editing.rs:245, paragraph lost: real. A refused card no longer stops the edit, so nothing taken out of its box is cancelled. A second loss was behind it: a card that posts fine cleared the paragraph kept for reopening, so a paragraph the document then refused was gone. Fixed too. Test: `a_card_posted_first_does_not_lose_a_refused_paragraph`. That apply_pass_edit reports a refused paragraph as success is main's own behavior and is left; a card can no longer cause it.
+2. composer.rs:288, inline comment's card dropped after another card's post: real. The post of one card does not count as a change under a card typed in the other pane. Test: `posting_one_card_keeps_the_other_panes_card`.
+3. Post button's text lost when the other pane's card is refused: real. Same fix as 1. Test: `a_refused_card_does_not_stop_the_comment_posted_in_the_other_pane`.
+4. editing.rs:247, cross-page markup not selected: real. A card's post sets aside the state that belongs to the queued edit. Test: `a_card_posted_first_leaves_the_queued_markup_its_selection`.
+All four tests fail on f9ba3d4f3.
 
-Round 5
-19. Another edit (pages 2 and 3 changing places, say) no longer closes a typed card: every edit posts the document's typed cards first, each as its own undo step, and does not run when one is refused. `another_edit_posts_the_card_first`, `a_refused_card_stops_save_and_is_kept`
-20. The same rule settles the inline annotation; its test now expects the text to be kept.
-21. Print and the exports post the cards in every tab, with the function Save uses. `escape_posts_the_card_of_its_own_pane`
-22. Undo and Redo: a typed card stays while its page and comment are the same objects; an untouched one closes when its comment's text changed. `undo_closes_the_card_of_another_page_or_comment`
+THE RULE, CHANGED FROM ROUND 5
+Round 5 said: if the document refuses a card, the edit does not run. That is the shared cause of 1 and 3, because most edits have their text out of the box by then, and few callers put it back. Now: every card is posted first; a refused one stays open with its notice, and the edit goes on. Save, Print and the exports still stop. Giving the edit back to each caller would have needed a way back for every caller below, which is new machinery.
+What it costs: if a card is refused and the edit deletes the very page or comment it is for, the card closes, as on main. I know of no ordinary file where a card is refused but such an edit is allowed, but did not search for one.
+Also: cards now go in at the start of the pass, before a queued edit is taken out, so the steps that look for "did the document change" no longer count a card's post.
 
-REDACTION: the saved file has none of the comment's text, typed or stored, and holds one revision only (also with an inline comment, a card in the other pane, a Save in the same pass, and Ctrl+Z in the next card). Undo of the redaction itself restores the comment, as on main.
+CALLERS THAT TAKE SOMETHING OUT BEFORE THE EDIT (all go through try_apply_edit; read in the code, with a test where one is named)
+- Paragraph editor, click away (take_paragraph_edit, then the queue): reopened if the document refuses it; the copy is now set aside from a card's post. Tested.
+- Paragraph editor and text box on Save, Undo, Redo (commit_open_text_edits, close_text_editors) and paragraph formatting (apply_line_format): keep a copy and put it back. Fine.
+- Added text, click away (content.queued) and Fill & Sign text (fill_text_placement): put back on a refusal. Fine.
+- Form field, click away (forms.committed), field scrolled out (scroll_commit), field open on Save: draft kept and reopened. Fine; the scroll commit already set the pass's state aside, and that code is now shared.
+- Card's Post button (composer, then the queue): not put back on a refusal by the document (#4626, as on main). A card can no longer cause one. Tested.
+- Comments panel (reply, edit) and a note's window (reply, edit): the box is emptied first and not put back (#4626, as on main). A card can no longer cause a refusal.
+- Markup on a text selection (marks_across_pages) and a finished drawing or tool (tool_done): set aside from a card's post. Markup tested.
+- Picked picture (picked_image): set aside too.
+- Signature placed (fill_signature): used only when the edit went in. Fine.
+- Replace-text drag (replace): stays with its card until posted. Fine.
+- Cut of comments, objects and bookmarks: the copy is on the clipboard before the delete. Fine.
+- Menus, dialogs, page commands: nothing typed is taken out, or the dialog keeps it.
+Not on this path: OCR and scripts, which change the document directly and post no card.
 
-IS THE RULE SMALLER? About the same: app and library code is +305 -33 lines (was +297 -41), because round 4 had already removed most of what it replaces. It sits in one place, where every ordinary edit goes through, so I carried on. Taken out in exchange: the refusal handling in the function that closes a second view.
-NOT ON THAT PATH: OCR and scripts change the document directly and do not post a card. It stays while its page and comment are the same objects, and closes otherwise, as on main.
-Point 18 is answered from the code at that line; the comment itself was not opened.
-
-PR DESCRIPTION, no longer true (replaced in the updated file):
-- "Every other command, Undo and Redo among them, and a dialog leave it open. It stays while the document holds ..."
-- Not covered: "A card whose page or comment goes away (deleted, moved, redacted ...)". Only Undo, Redo, a reload and a revert are left there.
-- Test counts and the numbers under Verification.
-
-Size: 922 lines added in all against main (was 892).
+SIZE: +54 -23 lines of app code in this commit, plus tests; 1038 lines in all against main (was 922).
 
 PASS cargo fmt --check, clippy -D warnings (ui-egui and engine, all targets), xtask layers, xtask parity
-PASS cargo test -p pdfcraft-ui-egui (lib 712, tests/it 1,952 with 9 ignored as before) and -p pdfcraft-engine (1,050)
-PASS new tests: `another_edit_posts_the_card_first`, `undo_closes_the_card_of_another_page_or_comment`, `a_refused_card_stops_save_and_is_kept` and `escape_posts_the_card_of_its_own_pane` fail on dcc2908f0 and pass on f9ba3d4f3
-PASS the two blank page window checks fail on dcc2908f0
+PASS cargo test -p pdfcraft-ui-egui (lib 715, tests/it 1,953 with 9 ignored as before) and -p pdfcraft-engine (1,050)
+PASS the four new tests fail on f9ba3d4f3 and pass on 385c458c7
 PASS archive unpacked and run: redaction, blank page with a card open, Undo and Redo with a card open, window X [X11 + Wayland]
 PASS Cancel by Tab and Enter [X11 + Wayland]
 PASS Cancel discards [X11 + Wayland]
@@ -107,4 +91,4 @@ PASS text box: tab switched away and back [X11 + Wayland]
 PASS text box: window X asks, Save [X11 + Wayland]
 PASS window X asks; Save writes the note [X11 + Wayland]
 PASS zoom command with a card open, type on [X11 + Wayland]
-Not checked: pages moved, turned or deleted under a card, a file reloaded under a card, typed cards in both panes at once, Print and Export with the card in the other pane, and a refused post are covered by tests only, not in a real window; KWin or a real GPU, a real input method, macOS, Windows, a screen reader, cargo xtask assets/wasm/i18n-report.
+Not run: the four cases of this round in a real window (a refused card, and typed cards in both panes, can't be made by hand; tests only); pages moved, turned or deleted under a card, a file reloaded under a card, and Print and Export with the card in the other pane (tests only); KWin or a real GPU, a real input method, macOS, Windows, a screen reader, cargo xtask ci as a whole, cargo xtask assets/wasm/i18n-report.
