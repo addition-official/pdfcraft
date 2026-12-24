@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/craft-libs claude/frame-corners-pr adc055ef79503e7fdab97dbfae72c5909117c6bc
 QUESTION: none
-NOTE: Band resize now goes by where the button went down (PointerButton press pos), latest_pos only for the cursor; folded into the craft-window commit, test added; other latest_pos use in the branch is only the example's synthetic release position after a move (decides nothing). winit and the replies untouched.
+NOTE: Now: egui#129 pre-approval review fixes (fractional-scale edges, frame one pass behind, PATCHES.md, docs, glow failure, test fallbacks, sRGB). Band resize now goes by where the button went down (PointerButton press pos), latest_pos only for the cursor; folded into the craft-window commit, test added; other latest_pos use in the branch is only the example's synthetic release position after a move (decides nothing). winit and the replies untouched.
 NOTE: Test build: addition-official/pdfcraft claude/test-build-frame-shadow 1a2822c, frame_shadow sha256 0d78b33acef490e9d1aa1051e8da41e8e5d9fba38b2fe7e0e85d41b3784d23e5 (FRAME_SHADOW_LIMITS and FRAME_SHADOW_NO_BAND kept; control fixed the same way). Finish steps: status/shadow-pr-prep-finish.md.
 PASS winit 30358ee: cargo test --lib (227 passed; new a_window_tiled_on_any_edge_has_no_band fails with the old all-four-edges logic)
 PASS winit 30358ee: clippy -D warnings --all-features / wayland-only / x11; cargo +nightly fmt -- --check; typos
