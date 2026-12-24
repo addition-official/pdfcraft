@@ -1,4 +1,4 @@
 STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/tool-hand-back 50d93dd10
-QUESTION: 11 existing comments.rs tests that draw shapes in a row with one tool (not the pen test, restored as on main) now set the pin, checks unchanged; OK, or rewrite them to re-pick the tool? Recommended: keep the pin, listed in the PR.
+QUESTION: none
 NOTE: Follow-up in progress on claude/tool-hand-back (old branch untouched): hand-back only, pen stays, refused edit fix, drawn-shape drag fix ported for main. Real window and test build next.
