@@ -1,4 +1,37 @@
-STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/tool-hand-back 46c555785
+STATUS: DONE
+HEAD: addition-official/pdfcraft claude/tool-hand-back d1bd83680
 QUESTION: none
-NOTE: Making the just-drawn-shape code smaller on claude/tool-hand-back: moves only, resize and reshape as on main.
+NOTE: Smaller as asked: a just-drawn shape follows only a single move of its own comment; resize, reshape and a batch behave as on main (e34a95337, d1bd83680). Non-test source against main is now +125/-27. Test build claude/test-build-tool-hand-back (pdfcraft-tool-hand-back-v4.tar.xz) sha256 af376a76853d213fcd3b239307de77b319a9f9e4817c686c140501b1ecae84d4.
+PASS cargo fmt --check
+PASS cargo clippy -p pdfcraft-ui-egui --all-targets -D warnings
+PASS cargo test -p pdfcraft-ui-egui (lib 714; it 1939, 9 ignored as before)
+PASS the note-identity test fails without its fix
+PASS real window X11 on a slow page, recorded at 30 frames a second: draw then move (once, with handles, every frame), draw then resize (as on main)
+PASS packaged binary from the tarball (pen strokes stay, oval and polygon hand back)
+
+REPLY:
+Thanks for the four rounds. Per point:
+
+Round 1
+- Release frame (overlay.rs): fixed in 858e2fd59, kept to a single move in d1bd83680 (`pending_move`). Test: `a_pending_move_is_painted_where_it_will_put_the_comment`.
+- tool_done set before the edit is made (tool.rs): fixed in 858e2fd59 (`take_edit`). Test: `only_a_shape_that_becomes_an_edit_settles_and_hands_back`.
+- Handles during the drag (overlay.rs): fixed in 858e2fd59; the comment keeps its own frame and handles. Test: `a_shape_moved_right_after_it_is_drawn_shows_once_with_its_handles`.
+- Resize, reshape and batch of a just-drawn shape (nearby): removed: a resize now behaves as on main; #9534 has its own PR coming (e34a95337, d1bd83680).
+
+Round 2
+- Frame and handles in the release frame (overlay.rs:76): fixed in 46c555785, for a single move since d1bd83680. Same test as above.
+- Flat axis on resize (state.rs:103): removed: a resize now behaves as on main; #9534 has its own PR coming (e34a95337).
+- Announcement after a mixed batch: fixed in 46c555785; it says the new comment is selected only when it is. Test: `the_hand_back_says_the_new_comment_is_selected_only_when_it_is`.
+
+Round 3
+- Resized oval's inset and stroke (overlay.rs:78): removed: a resize now behaves as on main; #9534 has its own PR coming (e34a95337).
+
+Round 4
+- Batch arm without effect (state.rs:124): right, `document_changed` clears the drawings after any batch. Removed in d1bd83680; moving several comments at once behaves as on main.
+- A panel note taking the drawing's identity (state.rs:114): possible. The panel applies its edit at once (panels/right.rs:105), while the page's queued edit is applied after the shell (app.rs:991). Fixed in d1bd83680: a drawing is matched only to a creation of its own tool's kind. Test: `a_just_drawn_shape_follows_the_moves_of_its_comment`.
+
+PR DESCRIPTION, sentences that changed (status/tool-hand-back-pr.md has the full new text):
+- "What changed", the `drawings_after` paragraph: now "kept to a single move", "matched to a creation of its own tool's kind (a note posted from the Comments panel in the same pass is not it)", and "A move of that comment shifts the drawing's points with it" (no longer "alone or in a batch of moves").
+- New: "A resize, a reshape, or a move of several comments at once, of a just-drawn shape behaves as on `main` for any comment. The comment-drag work (#9534) replaces this area for every comment."
+- Tests: the unit test is `a_just_drawn_shape_follows_the_moves_of_its_comment` (its own creation, not a note's; a move; another comment's move; a resize or a batch drops it as on `main`); `a_pending_move_is_painted_where_it_will_put_the_comment` replaces `a_pending_edit_is_painted_where_it_will_put_the_comment`; `a_shape_moved_right_after_it_is_drawn_shows_once_with_its_handles` replaces the move-and-resize frame test; `a_shape_dragged_right_after_it_is_drawn_shows_once` is gone.
+- Verification: `tests/it` 1939; the slow-page run is "drawn and then moved shows once with its handles; drawn and then resized behaves as on main".
