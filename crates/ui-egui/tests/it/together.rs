@@ -24,6 +24,26 @@ trailer << /Root 1 0 R >>
 /// seconds to draw holds its picture back.
 fn held() -> (App, Jobs) {
     let (app, jobs) = crate::control::app_with_manual_jobs();
+    (opened(app, &jobs), jobs)
+}
+
+/// Holds every job but the ones for the page under a comment, which run at once: the drag preview is ready while the
+/// page's own redraw is still on its way, as on a page that takes seconds to draw.
+struct SlowPage(Jobs);
+
+impl craft::host::Jobs for SlowPage {
+    fn spawn(&self, name: &str, job: Box<dyn FnOnce() + Send>) {
+        if name.contains("comment-cover") { job() } else { self.0.spawn(name, job) }
+    }
+}
+
+fn slow_page() -> (App, Jobs) {
+    let jobs = Jobs::default();
+    let host = craft::host::Host::builder(crate::control::info()).jobs(std::sync::Arc::new(SlowPage(jobs.clone()))).build();
+    (opened(crate::control::app_on(host), &jobs), jobs)
+}
+
+fn opened(app: PdfCraftApp, jobs: &Jobs) -> App {
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(move |cc| {
         support::install_runtime(&cc.egui_ctx);
         let mut app = app;
@@ -37,8 +57,8 @@ fn held() -> (App, Jobs) {
     });
     h.set_render_cursor(false);
     h.run_steps(4);
-    support::settle_held(&mut h, &jobs);
-    (h, jobs)
+    support::settle_held(&mut h, jobs);
+    h
 }
 
 fn at(h: &App, x: f32, y: f32) -> Pos2 {
@@ -224,43 +244,40 @@ fn a_moved_comment_stays_where_it_went_when_another_is_added() {
     stays_at(&mut h, &jobs, was.translate(by), 2.0, "another comment added");
 }
 
-/// A shape just drawn, taken again at once by its edge, a corner's reach (off its line) or with a card open, before its
-/// page is drawn: it shows once, where it goes, in every frame, whether or not the page under it was ready for the drag.
+/// A shape just drawn, dragged by its line or resized by its corner before its page is drawn with it, also with a typed
+/// card open: it shows once, where it goes, in every frame, whether or not the page under it was ready for the drag.
 #[test]
 fn a_shape_taken_right_after_it_is_drawn_shows_once() {
     let _gpu = crate::gpu();
-    for (ready, card) in [(false, false), (true, false), (false, true), (true, true)] {
-        let what = format!("ready {ready}, card {card}");
-        let (mut h, jobs) = held();
+    for (ready, card, resize) in [(false, false, false), (true, false, false), (false, true, false), (true, true, false), (true, false, true)] {
+        let what = format!("ready {ready}, card {card}, resize {resize}");
+        let (mut h, jobs) = if ready { slow_page() } else { held() };
         h.state_mut().quick_tool = QuickTool::Comment(CommentTool::Rectangle);
         h.run_steps(2);
         let (from, to) = (at(&h, 40.0, 140.0), at(&h, 100.0, 90.0));
         drag(&mut h, from, to);
         h.run_steps(3);
         assert_eq!(h.state().quick_tool, QuickTool::Select);
-        let press = at(&h, 40.0, 125.0);
+        let press = if resize { to } else { at(&h, 40.0, 125.0) };
         h.hover_at(press);
-        h.run_steps(2);
-        // The jobs that wait: the page's own redraw first, then the page under the shape. All of them run when ready,
-        // which draws the page with the shape in it.
-        if ready {
-            support::settle_held(&mut h, &jobs);
-        }
+        h.run_steps(3);
         if card {
             typed_card(&mut h, "typed");
         }
-        let was = red_box(&mut h).expect("the shape shows as soon as it is drawn");
-        let by = vec2(120.0, 60.0);
+        let was = Rect::from_two_pos(from, to);
+        // Resized smaller, so an outline left at the old size shows.
+        let by = if resize { vec2(-70.0, -50.0) } else { vec2(120.0, 60.0) };
+        let goes = |part: Vec2| if resize { Rect::from_min_max(was.min, was.max + part) } else { was.translate(part) };
         h.drag_at(press);
         h.step();
         for k in 1..=6 {
             let part = by * (k as f32 / 6.0);
             h.hover_at(press + part);
             h.step();
-            assert_box(&mut h, was.translate(part), HALF_STROKE, &format!("{what}, drag step {k}"));
+            assert_box(&mut h, goes(part), HALF_STROKE, &format!("{what}, drag step {k}"));
         }
         h.drop_at(press + by);
-        stays_at(&mut h, &jobs, was.translate(by), HALF_STROKE, &what);
+        stays_at(&mut h, &jobs, goes(by), HALF_STROKE, &what);
         assert_eq!(notes(&h), usize::from(card), "{what}: the card is posted");
     }
 }
