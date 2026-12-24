@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/tool-hand-back 43bdc0e38
 QUESTION: none
-NOTE: Trimmed to the hand-back on new branch claude/tool-hand-back (claude/tool-back-to-select left as it was): 7 shape tools hand back, pen and highlighters stay, refused-edit fix, drawn-shape drag fix ported for main. Test build claude/test-build-tool-hand-back sha256 fba089c7a4e8cd263b9a8d6a13e49d3a19f66b32da017868605eb2fe9b951621; PR text status/tool-hand-back-pr.md; screenshots status/tool-hand-back/. The bridge.rs PLAN note is accurate on main (only stale on the old branch), so unchanged.
+NOTE: Checking three review points on claude/tool-hand-back (overlay release frame, tool_done timing, resize handles).
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-ui-egui --all-targets -D warnings
 PASS cargo test -p pdfcraft-ui-egui (lib 711; it 1938, 9 ignored as before)
