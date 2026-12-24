@@ -4,32 +4,29 @@ comments: a press where a handle's resize cursor shows resizes by that handle
 
 # Body
 
-With Select and a comment selected, the pointer shows a handle's resize arrows within a few points of that handle, but a press there only resized when it was within about two points of the handle's centre. A little further inside it moved the comment instead, and a little outside it did nothing. Now a press anywhere the pointer shows a resize cursor resizes by that handle, and anywhere it shows the move cursor moves the comment.
+With Select and a comment selected, the pointer shows a handle's resize arrows a few points around that handle, but a press there only resized within about two points of its centre: a little further inside it moved the comment, and a little outside it did nothing. Now a press wherever a handle's resize cursor shows resizes by that handle. `main` behaves the same as before this change.
 
-No issue is filed for this; it was found while testing comment drags on a real machine. Measured there on an unfilled rectangle at 77% zoom: pressed 2 to 8 points inside the bottom-middle handle's centre and dragged, it moved, while the cursor showed the up-and-down resize arrows up to 6 points in. Pressed 5 points outside a handle, nothing happened. `main` behaves the same.
-
-**Cause.** The cursor and the press measure "near a handle" with two different distances:
-
-- The cursor over a comment comes from the comment's page part (`bridge::parts`). It asks the annotation tool for the cursor within the theme's hit reach (`Env::hit_reach`, "how far from a handle, point or edge a press still takes it").
-- The press goes to craft-libs' `AnnotateTool`, which hits the comment within the tool host's press slop (`ToolContext::slop`, "the least movement that makes a press a drag"). That is narrower.
-
-So between the two distances the cursor promised a resize that the press didn't make. The press with the narrower distance is in craft-libs (`review/src/ui/annotate/tool.rs`, `read`); changing it there would change every app's annotation hit, so this PR leaves it and makes PdfCraft's press match the cursor PdfCraft shows.
+**Cause.** The cursor and the press measure "near a handle" with different distances. The cursor over a comment comes from its page part (`bridge::parts`), which asks for it within the theme's hit reach (`Env::hit_reach`, "how far from a handle, point or edge a press still takes it"). The press goes to craft-libs' `AnnotateTool`, which takes a handle within the tool host's press slop (`ToolContext::slop`, the movement that makes a press a drag), which is narrower. The narrower distance is in craft-libs (`review/src/ui/annotate/tool.rs`, `read`); changing it there would change every app's annotation hits, so this change makes PdfCraft's press match the cursor PdfCraft shows.
 
 **What changed.**
 
-- `CommentsTool` (`tools/comments/tool.rs`) gets the theme's hit reach (`reach`). Under Select, a press within that reach of a handle of the selected comment, or of a comment, that the annotation tool would not take as that is handed to the tool on it: at the handle, or at the nearest point of the comment's box. The rest of the gesture is handed on by the same offset, so the edge follows the pointer exactly from where it was pressed, with no jump. A press the tool already takes the same way is left as it is, and so is one on another comment.
-- The tool's own cursor (where no comment part is under the pointer, such as just outside a handle) is that of what a press there takes, within the same reach.
-- The offset lives in `CommentView::reach_offset` for the gesture; `PageToolCx::hit_reach` carries the reach from the canvas.
+- Under the Select tool, a press within the reach of a handle of the selected comment, that the annotation tool wouldn't take as that handle, is handed to the tool on the handle. The rest of the drag is handed on by the same offset, so the edge follows the pointer from where it was pressed, with no jump (`CommentsTool::reach`, `tool.rs`).
+- The reach is the theme's hit reach, but no more than a quarter of the shorter side of the comment's box, and never less than the press slop (`handle_reach`). So the middle of a small comment still moves it.
+- The cursor uses the same reach: the page part's (`select_cursor`) and the tool's own where no part is under the pointer, such as just outside a handle.
+- Only handles. A press near a comment's body is taken as before (on `main` the cursor doesn't show the move cursor outside a comment either), and so is every press under the Fill & Sign tools.
+- `PageToolCx::hit_reach` carries the reach from the canvas; `CommentView::reach_offset` keeps the offset for the drag.
 
-**Tests.**
+**Tests.** In `crates/ui-egui/tests/it/comments.rs`:
 
-- `comments::a_press_near_a_handle_does_what_the_cursor_there_shows` (new): every handle of an unfilled rectangle, pressed 0 to 8 points inside and outside its centre and dragged outwards. Where the pointer shows that handle's resize cursor, that handle's edges move by exactly the drag and the others not at all; where it shows the move cursor, the whole box moves with the pointer; elsewhere nothing changes. Within 4 points of a handle the resize cursor must show. It fails on `main` and passes with this change.
+- `a_press_near_a_handle_does_what_the_cursor_there_shows` (new): every handle of an unfilled rectangle, pressed from 8 points outside to 8 points inside its centre and dragged outwards. Where the pointer shows that handle's resize cursor, that handle's edges move with the pointer and the others don't; where it shows the move cursor, the whole box moves; elsewhere nothing changes. It fails on `main`.
+- `a_small_comment_moves_by_its_middle_and_resizes_by_its_handles` (new): a small box moves by a press in its middle, as its cursor shows, and resizes by a press on each handle. It fails on the earlier version of this branch.
 
 **Verification.**
 
-- Ran, all passing: `cargo fmt --check`; `cargo clippy -p pdfcraft-ui-egui --all-targets -- -D warnings`; `cargo test -p pdfcraft-ui-egui` (681 unit and 1909 integration passed, 9 ignored as on `main`).
-- In the app, on a test build of this change together with other pending comment changes, on a virtual display (software rendering): a drawn rectangle's bottom-middle and bottom-right handles pressed 6 points outside to 8 points inside, each press dragged 24 points, the cursor before each press and what the drag did read from a per-frame trace of that test build. Without this change, 5 presses at each handle showed the resize cursor and moved the rectangle; with it, every press that showed a resize cursor resized by that handle and every one that showed the move cursor moved it. Drags of comments were checked again on that build (repeated moves, resizes, Esc, focus loss, undo, under X11 and a nested Wayland compositor): no change.
-- Not run: `cargo xtask ci`, `cargo xtask wasm`, other crates' tests (none changed), other platforms, a real GPU. `parity/` is unchanged: no feature entry covers resizing comments by their handles.
+- Ran: `cargo fmt --check`; `cargo clippy -p pdfcraft-ui-egui --all-targets -- -D warnings`; `cargo test -p pdfcraft-ui-egui`. All passed. The same on this branch merged with the current `main`.
+- In a real window, on a test build of this change with the current `main` (release profile): with Select, the bottom-middle and bottom-right handles pressed from 6 points outside to 8 points inside and dragged; from 6 outside to 6 inside each resized by that handle, its other edges still, and further in the press moved the box. A small box pressed in its middle moved. An earlier test build with a per-frame trace showed the cursor before each press matching what the drag did.
+- <<< KWIN 6 RESULTS >>>
+- Not run: `cargo xtask ci`, `cargo xtask wasm`, other crates' tests (none changed), other platforms. `parity/` is unchanged: no feature entry covers resizing comments by their handles.
 
 ## Accessibility
 
