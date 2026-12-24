@@ -1,33 +1,34 @@
-STATUS: WORKING
-HEAD: pdfcraft claude/settings-saved 1ba0fe790
+STATUS: DONE
+HEAD: pdfcraft claude/settings-saved 406a524ae
 QUESTION: none
-NOTE: Checking and fixing the review points on storytold/pdfcraft#10951.
-NOTE: Test build (the save path changed): claude/test-build-settings-saved, pdfcraft-settings-saved-v2.tar.xz, sha256 7bb291bdffd9714cd63af457113515a3df43c9a20c51ac146bb2729783642c50 (needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
-NOTE: The KWin 6 results in the PR text are for 6c217f6c3 (v1). v2 changes the save path (lock handling, save on exit), so a short KWin repeat with v2 is worth doing before the PR.
+NOTE: Review points of storytold/pdfcraft#10951 fixed in one commit on top of 1ba0fe790, one push, no force-push, nothing posted. All five points were right. The PR text is updated to match: status/settings-saved-pr.md.
+NOTE: Test build: claude/test-build-settings-saved, pdfcraft-settings-saved-v3.tar.xz, sha256 b1df41e84356766c694cb024f260a258558ebfa5a1c7800f036146023ab6ff28 (needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
+NOTE: v2 had an empty Contributors list in Help > About. That was a mistake in how the package was built, not in the branch. v3 is built correctly.
 
-Review points:
-1 PR text: confirmed and fixed. The claim is limited to a process that ends without a window close, and the two other saves on main are named.
-2 take_merged_change: does not fit. It only says that merged values arrived; adopting them would switch the theme and move the panels of a window in use. Said in the code and the PR text.
-3 Lock wait: confirmed. With the lock held elsewhere the window froze 2050 ms; now under 200 ms. The save is skipped and tried again; after 2 s it goes ahead without the lock, as craft-libs does; a save still due at exit is finished first. One write takes 7-12 ms, 46-85 ms with a 4 MB stamp.
-4 Cloning: confirmed and fixed, the comparison moves two fields out and back and copies nothing. The snapshot itself still copies the stamp text once per look (about 1 ms at 4 MB in a debug build).
-5 Recent files: confirmed from the code, main does the same. The PR text says so, also for the panel layout, stamps and comment styles, and that it can now happen at the next save rather than at exit.
-6 Merged tree with fa0281a6c: compiles, clippy clean, all 8 new tests pass, full pdfcraft-ui-egui suite has no failures.
+REPLY TEXT (one line per point):
+All five points were right; fixed in 406a524ae.
+1. window_files.rs: the lock is now taken once with `try_lock` and that same handle is returned, on the lock file `DiskFiles` uses. With another holder taking the lock in a tight loop, the longest wait was 2.01 s before and 4 ms now. `another_program_waits_for_a_save_of_this_window` checks that both kinds of files keep each other out.
+2. settings_saved.rs: writes are now counted in a `SettingsFiles` wrapper instead of comparing file contents.
+3. This was a real bug, not only a missing test: a window that had not saved yet took its default for a preference missing in the file as its own change, and wrote it over the other window's. Fixed in `attach_settings`; test `a_window_that_has_not_saved_yet_keeps_what_another_window_saved`.
+4. The merged file now drops `last_session` when its `reopen_last_session` is off. The same gap existed for recent files, so the list is also cut to the merged `recent_limit`. Both are done in `WindowFiles::write`, so the names never reach `config.toml`; test `files_one_window_stops_keeping_do_not_come_back_from_another`.
+5. `finish_settings` now logs a failed save as `save_settings` does; test `a_save_that_fails_at_exit_is_reported`.
 
-Checks on the unpacked v2 tarball (real mouse and keyboard input, software drawing):
-PASS X11, 13 settings, 2 s idle, SIGTERM: 13/13 kept
-PASS X11, same, SIGKILL with Preferences open: 13/13 kept
-PASS Wayland (weston), same, SIGTERM: 13/13 kept
-PASS Wayland, same, SIGKILL with Preferences open: 13/13 kept
-PASS kill 2 s and 3 s after the last change: all kept (8 of 8 runs)
-FAIL kill 1 s after: all kept in 1 of 4 runs on a loaded machine, otherwise the last 1-2 changes lost (v1: 9 of 12; the limit asked for is about 2 s)
-FAIL kill 0 or 0.5 s after: the last changes are lost (expected, not required)
-PASS lock held by another process: window keeps answering (unchanged wait: FAIL, 2050 ms)
+Looked for the same kind of gap once more: found the recent-files case (in point 4). One thing is left as on main: config.toml.bak holds the settings from before the last save, so right after turning reopening off it still lists the files until the next save replaces it. It is not changed here because main does the same; say so if you want it in this PR.
+
+Tests against the previous commit's code: the tests for 3, 4 and 5 fail there. The lock race (1) has no test that fails reliably, as it needs exact timing; it was measured before and after instead. Point 2 only changes a test.
+
+Checks on the unpacked v3 tarball (real mouse and keyboard input, software drawing):
+PASS X11 and Wayland (weston), 13 settings, 2 s idle, SIGTERM and SIGKILL: 13/13 kept in all 4 runs
+PASS kill 2 s and 3 s after the last change: all kept (8 of 8)
+PASS kill 1 s after: all kept (4 of 4; on a loaded machine with the same code 2 of 4)
+FAIL kill 0.5 s after: the last change lost in 3 of 4 runs (expected, not required)
+PASS two windows, one stops reopening and keeps 0 recent files, the other then opens a file and changes the theme: no file names left, theme saved (v2: FAIL, both lists came back)
+PASS two windows, different settings: both kept
+PASS lock held by another process: window answers within 135 ms; one write takes 10-13 ms, 75-85 ms with a 4 MB stamp
 PASS idle 60 s after changes, X11 and Wayland: 0 writes, 0 main-thread wakes
 PASS SIGKILL inside a save (3 syncs, 2 renames): config.toml whole every time
-PASS two windows, different settings: both kept
-PASS read-only folder; full disk with retry; portable copy; startup options same as main
-PASS 8 tests; the first 5 fail on unchanged main, the lock test fails with the waiting files, the quit test fails without the save on exit
-PASS cargo fmt --check; clippy -D warnings; xtask layers, parity; web app compiles (wasm32)
-PASS cargo test -p pdfcraft-ui-egui: 681 unit, 1925 integration, others; merged tree 711 and 1940; no failures
-NOT CHECKED: v2 on a real GPU or KWin, a full logout, Windows, macOS, the web app in a browser, two windows overwriting Recent in a real run.
-NOTE: weston's GL renderer crashed in this round's test machine, with unchanged main too, so the Wayland runs used weston's pixman renderer.
+PASS read-only folder; full disk with retry; portable copy; startup options same as main; restart with nothing changed writes nothing after the first
+PASS cargo fmt --check; clippy -D warnings (pdfcraft-ui-egui, pdfcraft); xtask layers, parity; web app compiles (wasm32)
+PASS cargo test -p pdfcraft-ui-egui: 681 unit, 1929 integration, others; no failures
+PASS merged with upstream 63e484838 (newer craft-libs): clippy clean, 711 unit and 1946 integration tests, no failures
+NOT CHECKED: v3 on a real GPU or KWin, a full logout, Windows, macOS, the web app in a browser.
