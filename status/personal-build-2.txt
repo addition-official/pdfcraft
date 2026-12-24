@@ -1,6 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft personal/pdfcraft-2 dd6f0d419 (packaged program built from 01d6b2d96; only PERSONAL.md changed after it); craft-libs personal/pdfcraft-2 4a900fef1; egui personal/pdfcraft-2 cf4c71e16; winit personal/pdfcraft-2 dacdf9225; winit claude/wayland-client-inset 7f976c6a (one commit added on top, no force-push)
 QUESTION: none
+NOTE: Follow-up in progress on winit claude/wayland-client-inset: touch points when set_client_inset or set_decorations changes the band. The package below stays as it is.
 NOTE: Second package, with the fix for clicks after maximize or restore: pdfcraft-personal-2.tar.xz alone on claude/test-build-personal-2 (04c7cad9d), sha256 f440335386043bc8a367072f9a0f6dda5a81e52707be483f19925f0cad9966bf, 88 MB, same name and layout, README updated. It replaces cfac0c0d.... About shows 0.23.1 (personal.2) for both, so tell them apart by the sha256.
 NOTE: For the PR (winit#74): "When the shadow band comes or goes (maximize, restore, tile, fullscreen), everything in the window moves on its surface, but KWin sends no pointer motion for that, so the next click without moving the mouse landed one band off. winit now keeps the pointer's last position on the surface, moves it with the window's edge and reports it as a normal CursorMoved (touch points too); a position the compositor does send simply replaces it."
 NOTE: Why winit and not craft-libs: winit owns the band and is the only place that knows both the old and the new one before the next button event is delivered; any app using set_client_inset had the bug.
