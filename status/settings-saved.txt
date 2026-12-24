@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: pdfcraft claude/settings-saved 1ba0fe790
 QUESTION: none
-NOTE: Review round done as one new commit on top of 6c217f6c3 (no rebase, no force-push). PR text rewritten: status/settings-saved-pr.md. Merges cleanly with upstream fa0281a6c.
+NOTE: Checking and fixing the review points on storytold/pdfcraft#10951.
 NOTE: Test build (the save path changed): claude/test-build-settings-saved, pdfcraft-settings-saved-v2.tar.xz, sha256 7bb291bdffd9714cd63af457113515a3df43c9a20c51ac146bb2729783642c50 (needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
 NOTE: The KWin 6 results in the PR text are for 6c217f6c3 (v1). v2 changes the save path (lock handling, save on exit), so a short KWin repeat with v2 is worth doing before the PR.
 
