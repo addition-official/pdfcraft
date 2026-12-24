@@ -38,7 +38,8 @@ New `crates/ui-egui/tests/it/shape_hand_back.rs`:
 - `a_refused_edit_leaves_no_hand_back_for_the_next_one`: a refused edit, then an applied one, keeps the tool. Fails on `main`.
 - `a_shape_dragged_right_after_it_is_drawn_shows_once` and `a_shape_just_drawn_stays_while_another_comment_is_moved`, with the page's redraw held back: the shape shows once, where it goes, and stays. Both fail with the hand-back alone and pass with `drawings_after` and the overlay change.
 - `a_shape_taken_right_after_it_is_drawn_is_drawn_where_it_goes_in_every_frame`: moved by its body and resized from a corner, with the redraw held back and one pass a frame, it shows once, where it goes, with its handles, in every frame of the drag and after the release.
-- Unit tests in `tools/comments/tests.rs`: `a_just_drawn_shape_follows_the_edits_of_its_comment` (a move, a resize, a batch, applied or still pending) and `only_a_shape_that_becomes_an_edit_settles_and_hands_back`.
+- `the_hand_back_says_the_new_comment_is_selected_only_when_it_is`: a creation applied in a batch leaves nothing selected, and the announcement says only that the tool is Select.
+- Unit tests in `tools/comments/tests.rs`: `a_just_drawn_shape_follows_the_edits_of_its_comment` (a move, a resize, a straight stroke centered on its flat axis, a batch), `a_pending_edit_is_painted_where_it_will_put_the_comment` (the frame of a release) and `only_a_shape_that_becomes_an_edit_settles_and_hands_back`.
 - `the_pin_keeps_the_shape_tool` and `the_pen_and_the_freehand_highlighter_stay_without_the_pin` guard what must not change (pass on `main` too).
 - `comments.rs::pen_strokes_stay_unselected_so_writing_continues` is unchanged and passes.
 
@@ -66,8 +67,8 @@ Known consequence, not changed here: unpinned, the tool's quick-bar footer (colo
 
 - `cargo fmt --check`: clean.
 - `cargo clippy -p pdfcraft-ui-egui --all-targets -- -D warnings`: clean. Only this crate changed.
-- `cargo test -p pdfcraft-ui-egui` on the final commit: all pass (lib 713; `tests/it` 1939 with 9 ignored as before; the other test binaries pass).
-- A slow page in a real window (1.2 million strokes), recorded at 30 frames a second: a rectangle drawn and then moved, or resized from a corner, right away shows once, where it goes, with its handles, in every frame around the release, and stays there until the page is drawn again.
+- `cargo test -p pdfcraft-ui-egui` on the final commit: all pass (lib 714; `tests/it` 1940 with 9 ignored as before; the other test binaries pass).
+- A slow page in a real window (1.2 million strokes), recorded at 30 frames a second: a rectangle drawn and then moved, or resized from a corner, right away shows once, where it goes, with its handles, in every frame around the release, its frame and handles with it, and stays there until the page is drawn again. Undo and redo take it back and bring it back.
 - Tests run against `main`'s source with the new tests in place:
   - The hand-back test and the refused-edit test fail on `main`.
   - The two drawn-shape tests fail with the hand-back alone (the earlier preview code restored), and pass with the full change.

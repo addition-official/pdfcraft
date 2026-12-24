@@ -1,4 +1,26 @@
-STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/tool-hand-back 858e2fd59
+STATUS: DONE
+HEAD: addition-official/pdfcraft claude/tool-hand-back 46c555785
 QUESTION: none
-NOTE: Checking the second review round on claude/tool-hand-back (release-frame handles, flat strokes, mixed batch).
+NOTE: Both review rounds on #10950 answered: all six points right, fixed in 858e2fd59 and 46c555785 (which also simplifies: the release frame reuses the overlay's live-edit path). Test build claude/test-build-tool-hand-back (pdfcraft-tool-hand-back-v3.tar.xz) sha256 b2db279792256f8a6a59ac8daed1b503008cf735a2a4f983a5b0c8cd5d195ae0.
+PASS cargo fmt --check
+PASS cargo clippy -p pdfcraft-ui-egui --all-targets -D warnings
+PASS cargo test -p pdfcraft-ui-egui (lib 714; it 1940, 9 ignored as before)
+PASS each new test fails with its fix taken out (the release-frame painting is checked by a unit test; a kittest step after a release runs two frames)
+PASS real window X11 on a slow page, recorded at 30 frames a second: draw then resize, draw then move, undo and redo
+PASS packaged binary from the tarball
+
+REPLY:
+Thanks, all six points were right; fixed in two commits.
+
+Round 1
+- Release frame (overlay.rs): right. The overlay painted before the release's edit was applied. Fixed in 858e2fd59, then simplified in 46c555785: the pending edit is painted as a live edit. Tests: `a_pending_edit_is_painted_where_it_will_put_the_comment`, `a_just_drawn_shape_follows_the_edits_of_its_comment`.
+- tool_done timing (tool.rs): right. No edit when the page isn't placed (bridge.rs:614), and the drawing was kept on screen too. Both now follow the edit, 858e2fd59. Test: `only_a_shape_that_becomes_an_edit_settles_and_hands_back`.
+- Handles during the drag (overlay.rs): right, for a move too. The comment keeps its own frame and handles; the drawn copy is a body only, 858e2fd59. Test: `a_shape_taken_right_after_it_is_drawn_is_drawn_where_it_goes_in_every_frame`.
+- Nearby: a resize, reshape or batch of moves dropped the drawing until the redraw. It now follows them, 858e2fd59. Same test.
+
+Round 2
+- Frame and handles in the release frame (overlay.rs:76): right, and it was main's behavior for every comment. The pending edit is now the overlay's live edit, so frame, handles and body come from one edit, 46c555785. Test: `a_pending_edit_is_painted_where_it_will_put_the_comment`.
+- Flat axis (state.rs:103): right. It is now centered as in annot/src/modify.rs:1118, 46c555785. Test: `a_just_drawn_shape_follows_the_edits_of_its_comment`.
+- Mixed batch (architecture): the only batch merge, canvas.rs:2170, joins a composer post with a pop-up save, never a shape's creation (that reaches pending_edit at canvas.rs:1501). The announcement still now checks the selection after the edit, 46c555785. Test: `the_hand_back_says_the_new_comment_is_selected_only_when_it_is`.
+
+Simpler, not more: 46c555785 removes `Settling::after`; the release frame reuses the overlay's live-edit path. Swept draw, move, resize, reshape, release frame, batch, undo (invalidate_content clears the drawings, canvas/cache.rs:79) and page deletion for the same kind of gap.
