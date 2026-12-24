@@ -1,6 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/note-text-cards dcc2908f0
 QUESTION: none
+NOTE: Working on round 5. The text and results below are for dcc2908f0.
 BUILD: branch claude/test-build-note-text-cards, pdfcraft-note-text-cards-v4.tar.xz, sha256 decc840dc15f691aebf6d565c9e36b3a1cd80affc5aea9fe8f9fe2b41d5676d3 (README.md inside; built from dcc2908f0)
 PR TEXT: status/note-text-cards-pr.md (short; one line left for the KWin results)
 
