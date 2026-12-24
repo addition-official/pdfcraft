@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/tool-back-to-select b5fe0c338
 QUESTION: none
-NOTE: Pin off: every drawing tool hands back to Select after one shape, selected and movable; pin on: outline/resize handles grab, inside boxes, line ends and pen strokes draw. Test build on claude/test-build-tool-back, sha256 8cdf4efa3e8b127e3e1f2590d2cc725551db9625b6fb7decbfd6890d50076558. Follow-up idea: quick-bar colour/fill for the selected comment under Select.
+NOTE: Follow-up: trimming to the hand-back on new branch claude/tool-hand-back (old branch kept as is).
 PASS cargo fmt --check
 PASS cargo clippy -D warnings (pdfcraft-annot, pdfcraft-render, pdfcraft-engine, pdfcraft-ui-egui, all targets)
 PASS cargo test -p pdfcraft-annot
