@@ -1,3 +1,27 @@
+# Round 3 (CodeRabbit on 41d184f91)
+
+## Reply for storytold/pdfcraft#10967 (drag, 2e4514615)
+
+1. (5045929278, comment_cover.rs:308) Right: `stamp_tile` floors and adds a pixel, so a tile reaches up to two device pixels past the box, more than 1 pt below 200%. Each preview's boxes now take two device pixels at the coarsest scale its tiles were asked at, at least a point (comment_cover.rs:648); `previews_meet_where_their_tiles_reach_each_other` fails with the old margin.
+2. (5045929289, comment_cover.rs:658) The window is real in the code: a drop's edit is applied after the pages are listed (app.rs:984), so that frame can still ask for the previous revision, whose drawing, finishing before the next frame, would be stored and shown as the stand-in. It did not show in practice: the frame applying a drop runs again for layout and asks for the new revision, and the loader throws away a drawing of any other revision. A sweep on a heavy page, letting go of the second drag 0.15 to 1.6 s after the first in 15 ms steps (97 pairs), showed no doubled frame. To not rely on that, an edit applied while a preview waits now runs the frame again (`discard_pass`), and where the frame can't run again the previews end (editing.rs:306). No test: the harness reruns that frame already, so a test passes either way.
+3. (review body) Right: an inline comment got a copy of itself but no page under it, and the drag layer, told the cover drew it, stepped aside, so only the frame moved. `comment_under` now returns `None` for a comment written inline (stamp_preview.rs:186, `pdfcraft_annot::annotation_written_inline`), so the drag layer moves its look as on `main`; `a_comment_written_inline_is_dragged_with_its_look` fails without it.
+4. (stamp_preview.rs:281) Confirmed with a file: with the layer turned on in the viewer, the copy of a comment whose appearance form has `/OC`, or whose content is marked `BDC /OC`, draws nothing. `annotation_on_layer` now also looks through the appearance and the forms it draws for an `/OC` or a `/Properties` resource (lookup.rs:314); such a comment gets no copy. `a_comment_drawn_on_a_layer_is_not_copied_to_drag` fails without it.
+
+## Reply for storytold/pdfcraft#10966 (handles, e3715b892, unchanged)
+
+5. (tool.rs:105) It can't change anything: the tool host calls `hover` only while no button is held (`PressPhase::Hover` in craft-libs `tool_host.rs`; `hover_outside` returns during a gesture or press), so during a gesture the tool gets only `drag` and `release`, both with the offset pointer, and `in_flight` reads the position `drag` set. Once the button is up there is no edit in flight. No change.
+
+## Description sentences that changed (#10967)
+
+- New bullet: "Two previews whose boxes meet, counting the device pixels their pictures take around them, are not shown: ..."
+- New bullet: "An edit applied while a preview waits for its page runs the frame again, so the page is asked for at the new revision at once and a drawing of an earlier one finishing meanwhile is never shown under the preview. Where the frame can't run again, the preview ends."
+- Limits: "a comment written inline in `/Annots` can't be left out, and one on a layer, by its own `/OC` or by its appearance, isn't copied (...); both are dragged as on `main`, their look moving with the pointer."
+- Tests: three new tests listed, and a note on why running the frame again has no test.
+
+#10966: no change.
+
+# Round 2
+
 # Reply for storytold/pdfcraft#10967 (drag, 41d184f91)
 
 1. (5044968373, comment_cover.rs:394) Agreed and fixed: a preview no longer being changed after a second drag goes back to no change, so the comment shows where the document has it (comment_cover.rs:450); `a_second_drag_cancelled_before_the_page_is_drawn_leaves_the_comment_where_the_first_put_it` fails without it.
