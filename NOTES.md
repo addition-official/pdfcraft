@@ -59,11 +59,15 @@ that code instead of patching it.
    | #10966 | resize handles do what the pointer shows | `claude/comment-handle-press` |
    | #10967 | a dragged comment shows once (#9534) | `claude/comment-drag-one-copy` |
 
-   #10950, #10966 and #10967 touch the same comment files: whichever lands later needs a small merge, when asked.
+   All six are settled on 2026-12-24 (tested on KWin, bot reviews answered, descriptions updated) and wait for a human
+   reviewer. Change them only for a loss, a leak, a crash, a step back from `main`, or when a reviewer asks.
+   #10950, #10966 and #10967 touch the same comment files, and #10967 has a small conflict with `main` in `page_tools.rs`:
+   merge when a reviewer asks. #10952 covers part of issue #3918.
 2. Window shadow: storytold/winit#74 (4c946113) and storytold/egui#129 (20cb1ec) are APPROVED, waiting for a maintainer to
    merge. Push nothing more. Once both merge, follow status/shadow-pr-prep-finish.md.
-3. Personal build 2 (`personal/pdfcraft-2`) has earlier versions of the six fixes. Build 3 should take the final PR branches,
-   winit 44ceac93 and egui 20cb1ec's three commits.
+3. Personal build 3 (`personal/pdfcraft-3`) is being made from the six final branches, winit 44ceac93 and egui 20cb1ec's
+   three commits. Report: status/personal-build-3.txt; package: `claude/test-build-personal-3`. Test it on KWin, then give
+   it to the user with short exact steps. Build 2 has earlier versions of the fixes.
 4. Live panel drag v3: Esc works. No PR before maintainers answer: live previews were dropped in craft-libs#110.
 5. `claude/sharp-ui-text` v1 is done but not rechecked on a real GPU, and not in build 2.
 
