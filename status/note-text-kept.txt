@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/note-text-kept 900c22ff9
 QUESTION: none
-NOTE: Typed comment text is lost only by Cancel; the Text box tool uses the same card and is covered on every route you listed. Test build: claude/test-build-note-text, pdfcraft-note-text-v1.tar.xz, sha256 ce264e0050f0a6e63288e0d2a1aee65b0d93ec1e1d7fc05408fa806521c58086. tools/comments/tool.rs is NOT touched; possible overlap with the comment branches is in tools/comments/bridge.rs, state.rs and composer.rs, and canvas.rs. By upstream rule Undo/Redo still drops unsaved text in the panel's inline editor and note windows. Left gap: × on a note window holding both changed text and a typed reply saves the text but drops the reply (needs a craft-libs change). Clicking an empty part of the page keeps a panel reply or edit open in its box instead of posting it.
+NOTE: Rebuilding a smaller version on current main as claude/note-text-cards (cards on the page only). The results below are for the earlier branch claude/note-text-kept, which stays as it is.
 PASS cargo fmt --check
 PASS cargo clippy -D warnings (pdfcraft-ui-egui, all targets)
 PASS cargo test -p pdfcraft-ui-egui: all pass on the final commit (lib 681, tests/it 1,934 with 9 ignored as before, and the other test binaries)
