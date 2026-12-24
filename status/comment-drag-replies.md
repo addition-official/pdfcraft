@@ -1,3 +1,10 @@
+# Round 5 (CodeRabbit on 6f9ff55fe)
+
+## Reply for storytold/pdfcraft#10967 (drag, 6eb0e3809)
+
+1. (5048100441, comment_cover.rs:664) Right: with the page under where it was in and the one under a later place failed, `drawing()` gave the comment to the drag layers while `prepare()` could still lay the cover, so both painted it. One predicate, `Preview::paints()` (comment_cover.rs:668), now decides both, with any failed picture counted whichever place the page calls for (comment_cover.rs:595 and `drawing()`). `a_comment_whose_page_under_it_fails_is_left_to_the_drag_layers` now also checks a failed later place and fails without it.
+2. (an active comment meeting a settling one shows only its frame moving) No change: that is the stated choice, the comment shown once where the page has it rather than twice.
+
 # Round 4 (CodeRabbit on 2e4514615)
 
 ## Reply for storytold/pdfcraft#10967 (drag, 6f9ff55fe)

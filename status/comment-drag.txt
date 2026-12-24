@@ -1,10 +1,8 @@
 STATUS: DONE
-HEAD: drag 6f9ff55fe (claude/comment-drag-one-copy, #10967), handles e3715b892 (claude/comment-handle-press, #10966, unchanged)
+HEAD: drag 6eb0e3809 (claude/comment-drag-one-copy, #10967), handles e3715b892 (claude/comment-handle-press, #10966, unchanged)
 QUESTION: none
-NOTE: round 4: one commit on the drag branch, comment_cover.rs only. Reply lines and the changed sentence: status/comment-drag-replies.md (round 4 at the top); status/comment-drag-pr.md updated (one Limits sentence, one test name).
-NOTE: test build drag-handles-4 on claude/test-build-drag-handles (c441ac016): main f38a5d825 + drag 6f9ff55fe + handles e3715b892 (same base as drag-handles-3), release; pdfcraft-drag-handles-4.tar.xz sha256 f8e0300f22262cf0d8d4a082908c949a710c935e9f887cc44929009cedfdc64d. README as -3.
-PASS: point 1 real: `!failed` alone would not hold, since Rendered::ask clears it when the tile is asked again at another zoom (comment passing back and forth). A failed tile now drops its source and picture, so it is never asked again for that preview, and drawing() leaves out a comment any of whose pictures of the page under it failed. Unit test a_comment_whose_page_under_it_fails_is_left_to_the_drag_layers fails without the fix (at the failure), and with `!failed` alone (at the retry).
-PASS: point 2 no change: agreed, main's comment_layer copy has no layer check at all, so no step back.
+NOTE: round 5: one commit on the drag branch, comment_cover.rs only. Reply lines: status/comment-drag-replies.md (round 5 at the top). No description sentence changed, so status/comment-drag-pr.md is as before. No new test build, as asked.
+PASS: point 1 real: Preview::paints() is now the one condition for laying the cover and for naming the comment in drawing(); any failed picture of the page under any of its places counts, whichever the page's raster calls for, so the handoff doesn't move when the page is redrawn. The unit test a_comment_whose_page_under_it_fails_is_left_to_the_drag_layers now also checks a failed later place with the first in, and fails without the check.
+PASS: point 2 no change: agreed. I see no real problem: a crowded preview is not laid, and the comment shows once where the page has it while its frame moves; it can't show twice.
 PASS: fmt, clippy ui-egui -D warnings, ui-egui tests 668 unit + 1891 integration + others
-PASS: window X11 on drag-handles-4: repeated drags plain and heavy 0 problem frames; two drags then Esc 0; overlapping comments on the heavy page 0 doubled frames
-NOTE: not run: annot and engine tests (unchanged this round), xtask parity/layers (no change they cover), cargo xtask ci, cargo xtask wasm, weston and handle window checks (short set as asked), a window check of a page that can't be rendered whole (unit test only).
+NOTE: not run: annot and engine tests (unchanged), xtask parity/layers, cargo xtask ci, cargo xtask wasm, window checks and a test build (none asked for this round).
