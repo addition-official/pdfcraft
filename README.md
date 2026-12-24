@@ -5,7 +5,7 @@ resize, maximize/restore and tile/untile with the band enabled, and whether the 
 size limits agree. Needs glibc 2.35 or newer and a Wayland session.
 
 ```
-sha256  0d78b33acef490e9d1aa1051e8da41e8e5d9fba38b2fe7e0e85d41b3784d23e5  frame_shadow
+sha256  4c969c6796861d8de2389adc6b3185a943aeacaa5db132263ba788ad02262233  frame_shadow
 ```
 
 ## Run
@@ -47,8 +47,9 @@ WINIT_CLIENT_INSET_LOG=1 FRAME_SHADOW_GLOW=1 ./frame_shadow 2>&1 | tee glow.log
 - winit: addition-official/winit `claude/wayland-client-inset-test-log` at b24ad3a = storytold/winit#74's review
   head 30358ee (a half- or quarter-tiled window has no band) + test-only commits that add the
   `WINIT_CLIENT_INSET_LOG` logging, tiled edges included (not part of the PR).
-- egui: addition-official/egui `claude/window-corner-radius-on-next` at 4296dac = storytold/egui#129's review head
-  99adc1f merged onto storytold/egui `next` 600b52a (the egui craft-libs main pins).
+- egui: addition-official/egui `claude/window-corner-radius-on-next` at 51c88d7 = storytold/egui#129's review head
+  20cb1ec merged onto storytold/egui `next` 600b52a (the egui craft-libs main pins); craft-libs' TEMP commit still
+  names 4296dac, this build moves it to 51c88d7.
 - Test-only changes to the example: `test-build-example.patch` (the two switches above), not in any PR.
 - `cargo build --release -p craft-window --features shadow --example frame_shadow`, stable Rust 1.100.1, debug info
   stripped.
@@ -57,7 +58,11 @@ Changes since the first build (332010c): half and quarter tiles drop the band (w
 tiled edges; every drag of a window's title bar moves it (the example now hands the kept release back to egui, so
 drags no longer alternate).
 
-Band resize by the press (this build): a press in the band starts a resize by where the button went down, not where
+egui#129 review fixes (this build): the frame's rectangle is rounded to physical pixels as egui rounds the content,
+so at a fractional scale the straight edges stay opaque; the frame is painted with the pass that sends it, so a
+growing or newly maximized window is never clipped at the previous corners.
+
+Band resize by the press (previous build, unchanged here): a press in the band starts a resize by where the button went down, not where
 the pointer is by the end of the frame, so a quick inward drag from the band resizes and a quick drag from inside the
 window out into the band does not (craft-window `shadow.rs`, in the PR branch). The no-band control's corner works the
 same way. In weston, 3 of 3 quick inward drags sent `xdg_toplevel.resize` with wgpu and with glow, 0 of 3 from inside
