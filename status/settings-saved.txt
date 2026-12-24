@@ -1,7 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: pdfcraft claude/settings-saved 406a524ae
 QUESTION: none
-NOTE: Review points of storytold/pdfcraft#10951 fixed in one commit on top of 1ba0fe790, one push, no force-push, nothing posted. All five points were right. The PR text is updated to match: status/settings-saved-pr.md.
+NOTE: Settling the second review on storytold/pdfcraft#10951.
 NOTE: Test build: claude/test-build-settings-saved, pdfcraft-settings-saved-v3.tar.xz, sha256 b1df41e84356766c694cb024f260a258558ebfa5a1c7800f036146023ab6ff28 (needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
 NOTE: v2 had an empty Contributors list in Help > About. That was a mistake in how the package was built, not in the branch. v3 is built correctly.
 
