@@ -1,34 +1,35 @@
-STATUS: WORKING
-HEAD: pdfcraft claude/settings-saved 406a524ae
+STATUS: DONE
+HEAD: pdfcraft claude/settings-saved ae43a3291
 QUESTION: none
-NOTE: Settling the second review on storytold/pdfcraft#10951.
-NOTE: Test build: claude/test-build-settings-saved, pdfcraft-settings-saved-v3.tar.xz, sha256 b1df41e84356766c694cb024f260a258558ebfa5a1c7800f036146023ab6ff28 (needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
-NOTE: v2 had an empty Contributors list in Help > About. That was a mistake in how the package was built, not in the branch. v3 is built correctly.
+NOTE: Second review of storytold/pdfcraft#10951 settled in one small commit on top of 406a524ae, one push, no force-push, nothing posted. Point 1 fixed, points 2 to 4 need no code.
+NOTE: Test build: claude/test-build-settings-saved, pdfcraft-settings-saved-v4.tar.xz, sha256 d585a8292cccc4d213837c9379017bfff28c867e025390467e57db7c5dc39451 (needs glibc 2.39 or newer; no CJK interface fonts or translations inside).
 
 REPLY TEXT (one line per point):
-All five points were right; fixed in 406a524ae.
-1. window_files.rs: the lock is now taken once with `try_lock` and that same handle is returned, on the lock file `DiskFiles` uses. With another holder taking the lock in a tight loop, the longest wait was 2.01 s before and 4 ms now. `another_program_waits_for_a_save_of_this_window` checks that both kinds of files keep each other out.
-2. settings_saved.rs: writes are now counted in a `SettingsFiles` wrapper instead of comparing file contents.
-3. This was a real bug, not only a missing test: a window that had not saved yet took its default for a preference missing in the file as its own change, and wrote it over the other window's. Fixed in `attach_settings`; test `a_window_that_has_not_saved_yet_keeps_what_another_window_saved`.
-4. The merged file now drops `last_session` when its `reopen_last_session` is off. The same gap existed for recent files, so the list is also cut to the merged `recent_limit`. Both are done in `WindowFiles::write`, so the names never reach `config.toml`; test `files_one_window_stops_keeping_do_not_come_back_from_another`.
-5. `finish_settings` now logs a failed save as `save_settings` does; test `a_save_that_fails_at_exit_is_reported`.
+1. Fixed in ae43a3291: while the window is in use, a save never goes ahead without the lock; it is refused and tried again. `held_since` is gone. Only the save at exit goes on without it, after its own unbroken 2 second wait, as `DiskFiles` does. Test: `a_window_in_use_never_saves_past_a_lock_but_its_exit_does`.
+2. No change needed. The store does record the unfiltered document (craft-libs crates/settings/src/store.rs:493-503), but the names can't come back from it: the file then differs from what the store recorded, so the next save merges into the file (store.rs:545), and a value this window has not changed keeps the file's side (document.rs:332 for the removed session, document.rs:350 for the recent list). If this window does change the list, `write` filters it again. It causes no extra write either, because the store is clean after a save.
+3. No change needed. Two browser tabs can merge, but there are no file names to filter: the web build saves an empty session (last_session.rs:74-75), and recent files are added only for a document with a path (files.rs:498-502), while the web opens every file without one (files.rs:625-628).
+4. Left as it is. It needs the same preference changed in two windows within one retry, and then the other window's save wins. Nothing else is lost, and the file stays consistent.
 
-Looked for the same kind of gap once more: found the recent-files case (in point 4). One thing is left as on main: config.toml.bak holds the settings from before the last save, so right after turning reopening off it still lists the files until the next save replaces it. It is not changed here because main does the same; say so if you want it in this PR.
+DESCRIPTION SENTENCES THAT CHANGED (full text in status/settings-saved-pr.md):
+- What changed, lock bullet, now ends: "`WindowFiles` lets the save fail and the store tries again; while the window is in use it never saves without the lock. Only a save still due at exit waits up to 2 seconds and then goes ahead without it, as the store's own files do. It is logged if it fails."
+- Cost of a write: "a typical write took 11 to 13 ms, and 72 to 107 ms with a 4 MB custom stamp"; the longest the window did not answer "went from 2050 ms to under 300 ms".
+- Tests: `a_lock_that_is_never_let_go_does_not_stop_saves` is replaced by `a_window_in_use_never_saves_past_a_lock_but_its_exit_does`.
+- Verification: the merge is now with `f38a5d825`, and there is a new bullet for the lock held for 20 seconds.
 
-Tests against the previous commit's code: the tests for 3, 4 and 5 fail there. The lock race (1) has no test that fails reliably, as it needs exact timing; it was measured before and after instead. Point 2 only changes a test.
+A side effect of point 1: with a hung PdfCraft holding the lock, the store tries again with growing pauses, up to 30 seconds. So after a long hang the change can reach the file up to 30 seconds after the lock is freed. In the normal case (a save of a few milliseconds) it is about 1 second.
 
-Checks on the unpacked v3 tarball (real mouse and keyboard input, software drawing):
+Checks on the unpacked v4 tarball (real mouse and keyboard input, software drawing):
+PASS lock held 20 s by another process: 0 writes past it, window answers within 273 ms (406a524ae saves past it after about 3 s: the new test FAILS there)
+PASS quit with the lock still held: 2.7 s, change saved
+PASS lock let go after 4 s: change saved 3.9 s later
 PASS X11 and Wayland (weston), 13 settings, 2 s idle, SIGTERM and SIGKILL: 13/13 kept in all 4 runs
-PASS kill 2 s and 3 s after the last change: all kept (8 of 8)
-PASS kill 1 s after: all kept (4 of 4; on a loaded machine with the same code 2 of 4)
-FAIL kill 0.5 s after: the last change lost in 3 of 4 runs (expected, not required)
-PASS two windows, one stops reopening and keeps 0 recent files, the other then opens a file and changes the theme: no file names left, theme saved (v2: FAIL, both lists came back)
+PASS kill 1, 2 and 3 s after the last change: all changes kept (12 of 12 runs; in one of them a panel drag did not register, so it tested two changes)
+PASS two windows, one stops reopening and keeps 0 recent files: no file names left (4 of 4 runs with the click confirmed on screen). An earlier run on a loaded machine left reopening on; the limit from the same Preferences visit was saved, so the click most likely missed the box
 PASS two windows, different settings: both kept
-PASS lock held by another process: window answers within 135 ms; one write takes 10-13 ms, 75-85 ms with a 4 MB stamp
 PASS idle 60 s after changes, X11 and Wayland: 0 writes, 0 main-thread wakes
 PASS SIGKILL inside a save (3 syncs, 2 renames): config.toml whole every time
 PASS read-only folder; full disk with retry; portable copy; startup options same as main; restart with nothing changed writes nothing after the first
 PASS cargo fmt --check; clippy -D warnings (pdfcraft-ui-egui, pdfcraft); xtask layers, parity; web app compiles (wasm32)
 PASS cargo test -p pdfcraft-ui-egui: 681 unit, 1929 integration, others; no failures
-PASS merged with upstream 63e484838 (newer craft-libs): clippy clean, 711 unit and 1946 integration tests, no failures
-NOT CHECKED: v3 on a real GPU or KWin, a full logout, Windows, macOS, the web app in a browser.
+PASS merged with upstream f38a5d825: clippy clean, the 12 tests of settings_saved.rs pass (full suite not repeated on the merge)
+NOT CHECKED: v4 on a real GPU or KWin, a full logout, Windows, macOS, the web app in a browser.
