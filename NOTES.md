@@ -2,7 +2,7 @@
 
 Kept by Claude for the user's PdfCraft work, so any new chat can pick up where the last left off. This branch
 (`claude/notes` on addition-official/pdfcraft) is notes only: never part of a PR. Update it whenever something
-changes. Last updated: 2026-12-22.
+changes. Last updated: 2026-12-23.
 
 Also read: the shadow handoff note,
 https://github.com/addition-official/craft-libs/blob/claude/shadow-handoff/SHADOW-HANDOFF.md (window shadow and
@@ -41,25 +41,29 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 A local Claude Code session in the desktop app on the user's PC, with Claude in Chrome for
 GitHub writes (the PC has no `gh` and no token; reads use public `curl`/`git`). Cloud sessions do the coding.
 
-## Next steps for the manager (2026-12-22)
+## Next steps for the manager (2026-12-23)
 
-Builds are now tested in a private headless KWin session on a real GPU before the user sees them (Xvfb's software
-rendering missed real bugs). A check only counts if it first catches the bug on a build known to have it.
+Builds are tested in a private headless KWin session on a real GPU before the user sees them. A check only counts if it
+first catches the bug on a build known to have it.
 
-1. #9534 comment drag: fixed on `claude/comment-drag-one-copy` (combined-2: 0 bad of 1,704 frames on a real GPU; the same
-   test finds 9 bad in combined-1). Not yet a PR.
-2. Resize handles: a press 2 or more px off a handle's centre moves the shape while the cursor says resize. On main too.
-   Job makes `claude/comment-handle-press` (own PR) and test build combined-3.
-3. Window shadow: replies to the Dec 21 reviews are posted on storytold/winit#74 (30358ee: also drops the band on windows
-   tiled to a half or a quarter) and storytold/egui#129 (99adc1f). The KWin runs pass on wgpu and glow. New CI on both
-   waits for a maintainer's approval. Next: wait for FredApps; once both merge, follow status/shadow-pr-prep-finish.md.
-4. Two lost-work bugs from the bug hunt (status/bug-hunt-1-report.md): `claude/settings-saved` (settings lost on logout or
-   kill) and `claude/note-text-kept` (unposted note text discarded). Jobs requested 2026-12-22.
-5. Ready, waiting for a PR: `claude/tool-back-to-select`, `claude/sharp-ui-text` (v1; v2 with the autohinter not
-   recommended). PR texts in status/*-pr.md.
-6. Live panel drag v3: Esc works (6 of 6 on a real GPU). No PR before maintainers answer: live previews were dropped in
-   craft-libs#110.
-7. Personal build 1 is done (`personal/pdfcraft`, 0.23.2 + approved fixes); the next one adds items 1, 2 and 4.
+1. Personal build 2 is done and passes (`personal/pdfcraft-2` in the pdfcraft, craft-libs, egui and winit forks; package on
+   `claude/test-build-personal-2`, sha256 f4403353...). It has everything from build 1 plus the six fixes below. Details:
+   PERSONAL.md on that branch.
+2. Six fixes are ready and wait for the user's OK to open PRs (texts in status/*-pr.md): `claude/comment-drag-one-copy`
+   (#9534), `claude/tool-back-to-select`, `claude/comment-handle-press`, `claude/settings-saved`,
+   `claude/note-text-kept`, `claude/no-double-layout`. Before each: recheck duplicates, add the real GPU results.
+   - Two bugs show only with fixes together and are fixed on `personal/pdfcraft-2`: a shape dropped while a note is open
+     jumped back; a shape dragged right after drawing showed twice on heavy pages. Those fixes go in the first two PRs.
+   - The settings text must not say every logout loses settings: main keeps them when the compositor closes first.
+   - The branches touch the same comment files, so whichever lands second needs a rebase.
+3. Window shadow, reviewed again by FredApps on 2026-12-23:
+   - egui#129: posted the pixel test and KWin results they asked for. Waiting for them.
+   - winit#74: 7f976c6a fixes clicks that landed one shadow band off after a maximize or restore without moving the mouse.
+     Still to do: touch points when the app itself changes the band (the personal build 2 job is on it), then one reply with
+     that and the KWin click check (25 of 25 right; 14 of 25 missed without the fix).
+   - Once both merge, follow status/shadow-pr-prep-finish.md.
+4. Live panel drag v3: Esc works. No PR before maintainers answer: live previews were dropped in craft-libs#110.
+5. `claude/sharp-ui-text` v1 is done but not rechecked on a real GPU, and not in build 2.
 
 ## Cloud jobs
 
@@ -86,9 +90,11 @@ rendering missed real bugs). A check only counts if it first catches the bug on 
 | Tools panel least width = the All tools list's own width (names and pin never cut) | addition-official/pdfcraft `claude/tools-min-width` | user testing v3 |
 | Tools panel snap to close (fade + "Let go to close the panel" 49pt past least width, release/click closes, back out 8pt cancels, cancelled press clears) | addition-official/craft-libs `claude/dock-drag-closes` (fc0604f1e, rebased on upstream main 5229d7074 on 2026-12-19; 392 docking tests, clippy, fmt pass). PR text: `pr-dock-drag-closes.md`; prefilled link: `pr-dock-drag-closes-link.txt` | storytold/craft-libs#9981 opened 2026-12-19; a human reviewer. Later: PdfCraft rev bump PR, then PdfCraft PR: Tools `.drag_closes(true)` + min width (claude/tools-min-width; its test must stop short of the snap distance or assert the close) |
 | Window shadow + rounded corners, per window | craft-libs `claude/frame-corners-pr` | storytold/winit#74 and storytold/egui#129 (reviews answered, waiting for the reviewer) |
-| Comment drag shows only one copy | storytold/pdfcraft#9534 (claimed 2026-12-19), `claude/comment-drag-one-copy` | the handle fix, then a PR |
-| Settings survive a logout | job `settings-saved`, `claude/settings-saved` | the job |
-| Typed note text is never lost | job `note-text-kept`, `claude/note-text-kept` | the job |
+| Comment drag shows only one copy | storytold/pdfcraft#9534 (claimed 2026-12-19), `claude/comment-drag-one-copy` | the user's OK for a PR |
+| Settings survive a forced close | `claude/settings-saved` (passes) | the user's OK for a PR |
+| Typed note text is never lost | `claude/note-text-kept` (passes) | the user's OK for a PR |
+| Resize handles do what the pointer shows | `claude/comment-handle-press` (passes) | the user's OK for a PR |
+| No double layout work | `claude/no-double-layout` (passes) | the user's OK for a PR |
 | Dragged dock panel follows the mouse (live layout preview while held; off by default) | job `live-panel-drag`, craft-libs `claude/live-panel-drag`; mockup ~/Downloads/pdfcraft-mockups/panel-drag-v2.html | the job |
 | Blurry/soft UI text (lost #76 settings) | `claude/sharp-ui-text` v1 done | a PR |
 | Drawing tools hand back to Select after one shape | `claude/tool-back-to-select` (done, user tested OK) | open PR with/after #9534 |
