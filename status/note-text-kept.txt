@@ -1,6 +1,7 @@
-STATUS: DONE
+STATUS: WORKING
 HEAD: addition-official/pdfcraft claude/note-text-cards f9ba3d4f3
 QUESTION: none
+NOTE: Working on the final round. The text and results below are for f9ba3d4f3.
 BUILD: branch claude/test-build-note-text-cards, pdfcraft-note-text-cards-v5.tar.xz, sha256 c0d5e8a6f7c9d7ba715a412b26f972c18334dfe7802f084afe7fa3fec3ce85aa (README.md inside; built from f9ba3d4f3)
 PR TEXT: status/note-text-cards-pr.md (short; one line left for the KWin results)
 
