@@ -1,4 +1,11 @@
-STATUS: WORKING
-HEAD: addition-official/pdfcraft claude/tool-hand-back 50d93dd10
+STATUS: DONE
+HEAD: addition-official/pdfcraft claude/tool-hand-back 43bdc0e38
 QUESTION: none
-NOTE: Follow-up in progress on claude/tool-hand-back (old branch untouched): hand-back only, pen stays, refused edit fix, drawn-shape drag fix ported for main. Real window and test build next.
+NOTE: Trimmed to the hand-back on new branch claude/tool-hand-back (claude/tool-back-to-select left as it was): 7 shape tools hand back, pen and highlighters stay, refused-edit fix, drawn-shape drag fix ported for main. Test build claude/test-build-tool-hand-back sha256 fba089c7a4e8cd263b9a8d6a13e49d3a19f66b32da017868605eb2fe9b951621; PR text status/tool-hand-back-pr.md; screenshots status/tool-hand-back/. The bridge.rs PLAN note is accurate on main (only stale on the old branch), so unchanged.
+PASS cargo fmt --check
+PASS cargo clippy -p pdfcraft-ui-egui --all-targets -D warnings
+PASS cargo test -p pdfcraft-ui-egui (lib 711; it 1938, 9 ignored as before)
+PASS hand-back and refused-edit tests fail on main; drawn-shape tests fail with the hand-back alone
+PASS cargo xtask parity
+PASS real window X11 (Xvfb) and Wayland (weston in Xvfb): each tool with and without the pin, draw then drag at once, five-stroke handwriting, undo and redo
+PASS packaged binary from the tarball
