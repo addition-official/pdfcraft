@@ -2,7 +2,7 @@
 
 Kept by Claude for the user's PdfCraft work, so any new chat can pick up where the last left off. This branch
 (`claude/notes` on addition-official/pdfcraft) is notes only: never part of a PR. Update it whenever something
-changes. Last updated: 2026-12-24.
+changes. Last updated: 2026-12-27.
 
 Also read: the shadow handoff note,
 https://github.com/addition-official/craft-libs/blob/claude/shadow-handoff/SHADOW-HANDOFF.md (window shadow and
@@ -41,7 +41,7 @@ rounded corners, the personal build plan, environment tips). This file doesn't r
 A local Claude Code session in the desktop app on the user's PC, with Claude in Chrome for
 GitHub writes (the PC has no `gh` and no token; reads use public `curl`/`git`). Cloud sessions do the coding.
 
-## Next steps for the manager (2026-12-24)
+## Next steps for the manager (2026-12-27)
 
 Builds are tested in a private headless KWin session on a real GPU before the user sees them. A check only counts if it
 first catches the bug on a build known to have it. Before a PR opens: a strict review with fresh eyes, the KWin tests, and
@@ -65,9 +65,10 @@ that code instead of patching it.
    merge when a reviewer asks. #10952 covers part of issue #3918.
 2. Window shadow: storytold/winit#74 (4c946113) and storytold/egui#129 (20cb1ec) are APPROVED, waiting for a maintainer to
    merge. Push nothing more. Once both merge, follow status/shadow-pr-prep-finish.md.
-3. Personal build 3 (`personal/pdfcraft-3`) is being made from the six final branches, winit 44ceac93 and egui 20cb1ec's
-   three commits. Report: status/personal-build-3.txt; package: `claude/test-build-personal-3`. Test it on KWin, then give
-   it to the user with short exact steps. Build 2 has earlier versions of the fixes.
+3. Personal build 3 (`personal/pdfcraft-3` 60023251f, package on `claude/test-build-personal-3`) is done and passed the
+   KWin tests on 2026-12-27. The user has it and tries it next. Not run by the manager: redaction with a typed card open
+   (the job tested it, in the saved file too). CodeRabbit's last point on #10967 (two very quick moves could show the
+   comment twice until the redraw) is answered: a known limit, a fix needs craft-libs to expose the stand-in's revision.
 4. Live panel drag v3: Esc works. No PR before maintainers answer: live previews were dropped in craft-libs#110.
 5. `claude/sharp-ui-text` v1 is done but not rechecked on a real GPU, and not in build 2.
 
