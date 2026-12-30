@@ -1,7 +1,7 @@
-STATUS: BLOCKED
+STATUS: WORKING
 HEAD: pdfcraft claude/sharp-ui-text-2 abcd135b3
-QUESTION: Is it OK to open the PR with the three trade-offs marked FAIL below? Recommended: yes. #76 shipped the same settings, 100% is clearly crisper, and the PR text names the trade-offs. Alternative for the 125% one: keep quarter-pixel positions from 125% up.
-NOTE: All deliverables are pushed and every automatic check passes. Not DONE because the visual bar ("nothing heavier or more uneven than main") is not fully met: see the FAIL lines. The change itself works and costs nothing per frame.
+QUESTION: none
+NOTE: Follow-up in progress: limiting the change to scales below a cutoff, so 125% and up look the same as main. The results below are for the earlier version (abcd135b3).
 
 Is it still needed (upstream main 82389a341)
 PASS main does not have the fix: no `mod theme` in crates/ui-egui/src and no caller of theme::apply. theme/tests.rs near line 135 came with PR #4854 (merged 2026-12-14) and belongs to the same uncompiled module, so it never runs.
