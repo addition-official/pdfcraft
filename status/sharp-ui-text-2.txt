@@ -1,49 +1,53 @@
-STATUS: WORKING
-HEAD: pdfcraft claude/sharp-ui-text-2 abcd135b3
+STATUS: DONE
+HEAD: pdfcraft claude/sharp-ui-text-2 ab4bf4baf
 QUESTION: none
-NOTE: Follow-up in progress: limiting the change to scales below a cutoff, so 125% and up look the same as main. The results below are for the earlier version (abcd135b3).
+NOTE: The change now applies only below 112.5% (display scale times interface size). From there up every screen checked is pixel-identical to main. Two commits on the branch, no force-push for the second. Worth a look on the real graphics card: 125% output scale, and moving the window between two screens.
+NOTE: Known limits, accepted by the manager: slightly uneven letter spacing at 100%, and Edit text heavier than the page while typing (light theme, below the cutoff).
 
-Is it still needed (upstream main 82389a341)
-PASS main does not have the fix: no `mod theme` in crates/ui-egui/src and no caller of theme::apply. theme/tests.rs near line 135 came with PR #4854 (merged 2026-12-14) and belongs to the same uncompiled module, so it never runs.
-PASS craft-libs (pinned rev and its main) sets neither option; it only copies the curve the app set.
-PASS no equal PR found: searched the code of all upstream PR heads numbered 6000 and up. #10439 edits only theme.rs, which main does not compile. #6593 (not on main) is about the Edit text side effect below.
-NOTE-ONLY GitHub's own issue and PR search was not available for the upstream repository, so PR titles, discussions and open/closed states were not checked.
+Cutoff: 1.125, one constant in crates/ui-egui/src/fonts.rs
+Share of 13 px upright strokes that reach a solid pixel, light, main -> whole pixels plus curve: 100% 0.53 -> 0.80, 105% 0.47 -> 0.72, 110% 0.62 -> 0.73, 115% 0.60 -> 0.73, 120% 0.64 -> 0.54, 125% 0.73 -> 0.57, 150% 0.98 -> 0.97
+Dark: 100% 0.92 -> 0.95, level from 105% up.
+At 115% the strokes get no darker on average (0.86 -> 0.85) and "Fill" smears, so it stays as on main. 1.125 sits between the 110% and 115% interface sizes, so rounding tips neither over.
+Light curve alone with quarter-pixel positions at 125%: about 10% more ink (share 0.73 -> 0.82, which a darker curve raises by itself), not clearly sharper to the eye. So it has the same cutoff.
+The main window's scale decides for all windows.
 
-Checks
+Checks on ab4bf4baf
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
-PASS cargo test -p pdfcraft-ui-egui (756 unit, 2008 integration, plus the smaller test binaries; built without translations)
+PASS cargo test -p pdfcraft-ui-egui (756 unit, 2010 integration, plus the smaller test binaries; built without translations)
 PASS cargo xtask layers
 PASS cargo xtask parity
-PASS the 3 new tests fail with main's sources and pass on the branch
-PASS the 3 new tests with translations embedded (this runs the German step)
+PASS all 5 new tests with translations embedded (this runs the German step)
+PASS the 2 tests added now fail on the previous commit (abcd135b3); the other 3 fail with main's sources
+PASS the second-window test also fails when any window is allowed to decide
 
-Visual QA, packaged main next to packaged branch, 48 runs. How: a script drove the real window with mouse and keyboard and took window screenshots; crops were compared by eye at 100% and 125% (200%: comment list only), the rest by measurement.
-Scenes in every run: Welcome, File menu, document, Comments, Bookmarks, Page thumbnails, tooltip, page box, typed search, Preferences.
-PASS Xvfb light and dark 100%: strokes clearly crisper (tool names solid share light 0.20 -> 0.29, dark 0.70 -> 0.82; comment list light 0.17 -> 0.43, dark 0.55 -> 0.64)
-FAIL letter spacing at 100% and 125%: slightly less even than main ("organize", "internal till"), because letters snap to whole pixels
-FAIL Xvfb and weston light 125%: text heavier than main (ink +10%), solid share of tool names lower (0.43 -> 0.22)
-PASS Xvfb dark 125%: level with main (0.89 -> 0.90)
-PASS Xvfb light and dark 200%: barely visible difference (light 0.90 -> 0.91, dark 0.94 -> 0.94)
-PASS weston light and dark 100% and 200%, dark 125%: same numbers as Xvfb. The windows differ only in the window buttons and a start-up toast that stays longer, on main too.
-NOTE-ONLY weston has no 125% output scale here, so 125% there used the app's own interface size setting.
-PASS plain (3 pages) and heavy (150 pages) PDF: the measured page area is pixel-identical to main in all 24 pairs
-PASS nothing clipped or moved: the tool names fill the same box as on main in all 24 pairs
-FAIL Edit text, light theme: a paragraph is heavier than the page while someone types in it, 1.18x the page's ink at 100% (main 1.04x) and 1.04x at 125% (main 0.93x). Dark 100%: 1.38x (main 1.33x). Gone once applied. Fixing it needs a text curve per font in egui; neither the pinned revision nor egui's main has one.
-PASS theme and language switched while running (light, dark, German, Russian, Japanese, back): pixel-identical to the start in both themes
-PASS saved dark theme after a restart on a desktop that reports no theme: dark, sharp
-PASS saved theme opposite to the desktop's, both ways: test harness only, not a real desktop
-PASS scrolling the comment list by wheel, 29 frames, 100% and 125%: every frame is a whole-pixel move of the last one, as on main
-PASS resizing the window in 1 px steps, 12 frames, 100% and 125%: tool names do not change
-PASS idle: 0.0 to 0.1% CPU over 10 s, main and branch alike; the same mouse movement costs the same CPU on both
-PASS no repeated font atlas rebuilds: a new test holds the glyph atlas across unchanged frames
-NOTE-ONLY the framework itself rewrites both egui styles every frame with equal values, on main too; this change adds no write after the first frame.
+Visual QA, packaged main next to packaged branch, driven by script with mouse and keyboard. 10 screens per run: Welcome, File menu, document, Comments, Bookmarks, Page thumbnails, tooltip, page box, typed search, Preferences. Xvfb and weston, light and dark, plain (3 pages) and heavy (150 pages) PDF.
+PASS 125%: all 80 screens pixel-identical to main
+PASS 200%: all 80 screens pixel-identical to main
+PASS 100%: crisper, light and dark (strokes within 10% of full text color, Xvfb: tool names light 0.33 -> 0.49, dark 0.76 -> 0.84; comments light 0.27 -> 0.52, dark 0.57 -> 0.65)
+PASS 110%: crisper, light and dark (tool names light 0.40 -> 0.56, dark 0.79 -> 0.89; comments light 0.30 -> 0.61, dark 0.62 -> 0.73), measured and by eye
+PASS 100% and 110%: the measured page area is pixel-identical to main, tool names not moved or clipped
+PASS interface size changed while running, 125, 100, 110, 200, 110, 125, 100%: same pixels as an app started at that size. Exceptions: 4 icon pixels at 110%, and the page view at 200%, where the branch matches main under the same steps.
+PASS interface size and theme changed together (dark 125%, dark 100%, light 100%): same pixels as a fresh start
+PASS 24 window grabs right after crossings: each shows one settled look or the other, never a mix
+PASS display scale changed live: window dragged from a 100% to a 200% weston screen and back; the text is what it was (48 pixels differ, the same 48 on main)
+PASS theme and language switched while running at 100%: pixel-identical to the start in both themes
+PASS scrolling the comment list and resizing in 1 px steps at 110%: whole-pixel moves only
+PASS idle: 0.0% CPU over 10 s, main and branch; same mouse movement costs the same
+PASS Edit text at 125%: same as main again (0.93x the page's ink)
+FAIL (accepted) Edit text at 100%, light: 1.18x the page's ink while typing, main 1.04x
+FAIL (accepted) letter spacing at 100% and 110%: slightly less even than main
+NOTE-ONLY one frame at a crossing: no frame had text options that did not fit its size in the tests, except with a fixed interface size when the display scale changes. There the framework draws one frame at the old zoom, on main too, and the text options already fit the new size.
+NOTE-ONLY weston has no fractional output scale here, so 110% and 125% there used the interface size setting.
+NOTE-ONLY correction: the "solid share" numbers in the previous version of this file were measured against pure black instead of the text color, so they were too low, and the one for 110% would have pointed the wrong way. The numbers above are measured against the text color or the raw glyph coverage.
 
-Seen on main too, not touched: a theme set over the control channel can leave the window half repainted until the next mouse move (seen in 2 of 2 busy runs, not in the later one).
+Not repeated for this version: saved theme after a restart, Russian and Japanese by eye (the languages were switched again, and the return to English was pixel-identical).
 
-Could NOT check: a real graphics card (all runs used software rendering), KDE, GNOME, Windows, macOS, touchpad scrolling, real 125% Wayland output scaling, a real desktop set to the opposite theme.
+Is it still needed: upstream main is still 82389a341 and does not have the fix. theme.rs is not compiled there and craft-libs (pinned rev and main) sets neither option. No equal PR in the code of upstream PR heads #6000 and up. GitHub's own PR search was not available for upstream, so titles and discussions were not checked.
 
-Crops: status/sharp-ui-text-2/ (main left, branch right). PR text: status/sharp-ui-text-2-pr.md
-Test builds on claude/test-build-sharp-text-2 (release, stripped). The branch build is from 960826d13, which differs from HEAD only in a code comment and the tests.
-f474ba430f902c6d59283548f5b8daf2f4b4a517f77a3e68581aad73296cab9e  pdfcraft-sharp-text-2.tar.xz
+Could NOT check: a real graphics card with this version, KDE, GNOME, Windows, macOS, touchpad scrolling, real fractional Wayland output scaling, a real desktop set to the opposite theme (test harness only).
+
+Crops: status/sharp-ui-text-2/ (main left, branch right; 11 shows main, whole pixels plus curve, curve alone). PR text: status/sharp-ui-text-2-pr.md
+Test builds on claude/test-build-sharp-text-2 (release, stripped); the branch build is from HEAD, the main build is unchanged.
+d38e0e3423673cb45d8538c7da8d1b503dbe2a727f6d09fcb83eb39bc8fbf610  pdfcraft-sharp-text-2.tar.xz
 171cf850e216ebcf6b43631560160a0b4bd5b106d18cfb7126cec08c1ccd1a00  pdfcraft-main-82389a341.tar.xz
