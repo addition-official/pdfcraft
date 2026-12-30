@@ -1,7 +1,7 @@
 STATUS: WORKING
-HEAD: pdfcraft claude/sharp-ui-text-2 (local, not pushed yet)
+HEAD: pdfcraft claude/sharp-ui-text-2 960826d13
 QUESTION: none
-NOTE: Upstream main 82389a341 does not have the fix, and neither does craft-libs (pinned rev and its main). No upstream PR head from #6000 on sets the options in code that runs on main. The fix is carried over; tests and release builds are running.
+NOTE: Upstream main 82389a341 does not have the fix, and neither does craft-libs (pinned rev and its main). No upstream PR head from #6000 on sets the options in code that runs on main. The fix is carried over; tests and release builds are running. Work in progress: the new tests have not run yet. Open concern: the Edit Text tool draws the open paragraph with the same text options, so the light curve may make it heavier than the page while it is open; to be measured on main and the branch.
 PASS theme.rs on main is dead code: no `mod theme` in crates/ui-egui/src, no caller of theme::apply. theme/tests.rs near line 135 came with PR #4854 (merged 2026-12-14); it belongs to the same dead module, so it never compiles or runs.
 PASS cargo fmt --check
 PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
