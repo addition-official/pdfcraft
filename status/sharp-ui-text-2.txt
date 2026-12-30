@@ -1,0 +1,4 @@
+STATUS: WORKING
+HEAD: pdfcraft claude/sharp-ui-text-2 (not pushed yet)
+QUESTION: none
+NOTE: Started. Checking whether upstream main (82389a341) or an open PR already has the fix.
