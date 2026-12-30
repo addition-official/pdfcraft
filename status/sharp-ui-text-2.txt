@@ -1,4 +1,7 @@
 STATUS: WORKING
-HEAD: pdfcraft claude/sharp-ui-text-2 (not pushed yet)
+HEAD: pdfcraft claude/sharp-ui-text-2 (local, not pushed yet)
 QUESTION: none
-NOTE: Started. Checking whether upstream main (82389a341) or an open PR already has the fix.
+NOTE: Upstream main 82389a341 does not have the fix, and neither does craft-libs (pinned rev and its main). No upstream PR head from #6000 on sets the options in code that runs on main. The fix is carried over; tests and release builds are running.
+PASS theme.rs on main is dead code: no `mod theme` in crates/ui-egui/src, no caller of theme::apply. theme/tests.rs near line 135 came with PR #4854 (merged 2026-12-14); it belongs to the same dead module, so it never compiles or runs.
+PASS cargo fmt --check
+PASS cargo clippy -p pdfcraft-ui-egui -- -D warnings
