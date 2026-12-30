@@ -5,6 +5,7 @@
 use std::sync::{Arc, LazyLock};
 
 use craft::ui::fonts::{CjkRows, Emoji, Family, FontRef, I18nScripts, NoCandidates, SEMIBOLD, SystemCandidates, UiFonts, noto_emoji};
+use egui::epaint::FontColorTransferFunction;
 use egui::epaint::text::{FallbackAlign, FontData, FontTweak, HintingTarget, SmoothHinting};
 
 use crate::i18n::{LANGUAGES, Lang};
@@ -36,27 +37,37 @@ fn primary_tweak(platform: FontPolicyPlatform, name: &str) -> FontTweak {
     tweak
 }
 
-/// The coverage curve of interface text in the light theme: a mild gamma that darkens the
+/// Below this many screen pixels per point, interface text sits on whole pixels. Measured with the
+/// interface fonts: at 110 % more upright strokes reach a solid pixel that way, at 115 % it makes no
+/// clear difference, and from 120 % the wider strokes smear over two grey columns instead. Between
+/// the 110 % and 115 % sizes, so rounding tips neither over.
+const WHOLE_PIXELS_BELOW: f32 = 1.125;
+
+/// The coverage curve of whole-pixel interface text in the light theme: a mild gamma that darkens the
 /// antialiased edges of dark text, which egui's linear light curve leaves thin and grey next to the
 /// system's text (#76). The dark theme keeps egui's own curve.
-const LIGHT_TEXT_CURVE: egui::epaint::FontColorTransferFunction = egui::epaint::FontColorTransferFunction::Gamma(0.75);
+const LIGHT_TEXT_CURVE: FontColorTransferFunction = FontColorTransferFunction::Gamma(0.75);
 
-/// Sets how egui rasterizes interface text, on both of `ctx`'s egui theme styles (#76): every glyph
-/// sits on whole pixels instead of quarter-pixel offsets, which smear a one-pixel upright stroke over
-/// two grey columns and draw the same letter differently along a line; and light-theme text takes
-/// [`LIGHT_TEXT_CURVE`]. The framework gives whichever mode the app resolves its own style's curve
-/// before each frame (`set_text_color_transfer`), so the curve follows the app's mode, not the
-/// desktop's. The page renderer draws page text without these options; text being typed onto a page
-/// (Edit text) is laid out by egui and takes them until it is applied.
+/// Sets how egui rasterizes interface text drawn at `scale` screen pixels per point, on both of
+/// `ctx`'s egui theme styles (#76). Below [`WHOLE_PIXELS_BELOW`] every glyph sits on whole pixels
+/// instead of quarter-pixel offsets, which smear a one-pixel upright stroke over two grey columns,
+/// and light-theme text takes [`LIGHT_TEXT_CURVE`]; from there up both are egui's defaults. The
+/// framework gives whichever mode the app resolves its own style's curve before each frame
+/// (`set_text_color_transfer`), so the curve follows the app's mode, not the desktop's. The page
+/// renderer draws page text without these options; text being typed onto a page (Edit text) is laid
+/// out by egui and takes them until it is applied.
 ///
-/// Called before every frame; it writes only while a style still bins glyphs (a new context, or a
-/// style replaced since), so the curve the framework last wrote for the current mode is left alone.
-pub(crate) fn apply_text_rendering(ctx: &egui::Context) {
-    if [egui::Theme::Light, egui::Theme::Dark].into_iter().all(|theme| !ctx.style_of(theme).visuals.text_options.subpixel_binning) {
+/// All windows share one glyph atlas, which a change of options rebuilds, so `scale` is always the
+/// main window's. Called before every frame; it writes only when `scale` crosses the limit, for a new
+/// context or for a style replaced since, so the curve the framework last wrote is left alone.
+pub(crate) fn apply_text_rendering(ctx: &egui::Context, scale: f32) {
+    let quarter_pixels = scale >= WHOLE_PIXELS_BELOW;
+    if [egui::Theme::Light, egui::Theme::Dark].into_iter().all(|theme| ctx.style_of(theme).visuals.text_options.subpixel_binning == quarter_pixels) {
         return;
     }
-    ctx.all_styles_mut(|s| s.visuals.text_options.subpixel_binning = false);
-    ctx.style_mut_of(egui::Theme::Light, |s| s.visuals.text_options.color_transfer_function = LIGHT_TEXT_CURVE);
+    ctx.all_styles_mut(|s| s.visuals.text_options.subpixel_binning = quarter_pixels);
+    let curve = if quarter_pixels { FontColorTransferFunction::LIGHT_MODE_DEFAULT } else { LIGHT_TEXT_CURVE };
+    ctx.style_mut_of(egui::Theme::Light, |s| s.visuals.text_options.color_transfer_function = curve);
 }
 
 /// `data` with its glyphs placed on the row's baseline (#1676). epaint otherwise centres a

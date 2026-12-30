@@ -348,6 +348,70 @@ fn interface_text_options_follow_theme_and_language_changes() {
     assert!(rebuilt, "a new curve rebuilds it");
 }
 
+/// Runs one frame on a display of scale `native` and gives the size it was drawn at with the text
+/// options egui's fonts used for it.
+fn frame_at(h: &mut Harness<'static, PdfCraftApp>, native: f32) -> (f32, egui::epaint::text::TextOptions) {
+    h.input_mut().viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(native);
+    h.step();
+    (h.ctx.pixels_per_point(), h.ctx.fonts(|f| *f.options()))
+}
+
+/// At 125 % and up interface text takes egui's own options, and crossing the limit while the app runs,
+/// by display scale or by interface size, switches each frame to the options of the size it is drawn at.
+#[test]
+fn interface_text_options_follow_the_scale_both_ways() {
+    for (saved, system) in [(r#"{"theme":"light"}"#, egui::Theme::Dark), (r#"{"theme":"dark"}"#, egui::Theme::Light)] {
+        let mode = if system == egui::Theme::Dark { egui::Theme::Light } else { egui::Theme::Dark };
+        let own = mode.default_style().visuals.text_options;
+        let (mut h, c) = harness_with(Some(saved), Some(system), true);
+        let (_, sharp) = frame_at(&mut h, 1.0);
+        assert!(!sharp.subpixel_binning, "{saved}: whole pixels at 100 %");
+        let mut check = |h: &mut Harness<'static, PdfCraftApp>, native: f32, size: f32| {
+            for frame in 0..4 {
+                let (drawn, options) = frame_at(h, native);
+                let expected = if drawn < 1.12 { sharp } else { own };
+                assert_eq!(options.subpixel_binning, expected.subpixel_binning, "{saved}: frame {frame} on the way to {size}, drawn at {drawn}");
+                assert_eq!(options.color_transfer_function, expected.color_transfer_function, "{saved}: frame {frame}, drawn at {drawn}");
+            }
+            assert!((h.ctx.pixels_per_point() - size).abs() < 0.01, "{saved}: drawn at {size}");
+        };
+        for native in [1.25, 1.0, 2.0, 1.1, 1.15, 1.0] {
+            check(&mut h, native, native);
+        }
+        for (percent, size) in [("125", 1.25), ("110", 1.1), ("200", 2.0), ("100", 1.0)] {
+            ok(&mut h, &c, "ui.set", json!({"key": "ui-scale", "value": percent}));
+            check(&mut h, 1.0, size);
+        }
+        // An interface size of 100 % is one pixel per point on a 200 % display too. The framework draws one
+        // frame at the old zoom when the display changes; the options stay those of the size it settles on.
+        for native in [2.0, 1.0] {
+            assert!((0..4).all(|_| frame_at(&mut h, native).1 == sharp), "{saved}: 100 % on a display at {native}");
+            assert!((h.ctx.pixels_per_point() - 1.0).abs() < 0.01);
+        }
+    }
+}
+
+/// Every window draws from one glyph atlas. A second window on a display of another scale, whose
+/// frames alternate with the main window's, does not change the text options: only the main window does.
+#[test]
+fn a_second_window_on_another_scale_leaves_the_text_options_alone() {
+    let (mut h, _c) = harness_with(Some(r#"{"theme":"light"}"#), Some(egui::Theme::Dark), true);
+    let ctx = h.ctx.clone();
+    let second = egui::ViewportId::from_hash_of("second window");
+    let info = |scale: f32| egui::ViewportInfo { native_pixels_per_point: Some(scale), ..Default::default() };
+    let styles = || [egui::Theme::Light, egui::Theme::Dark].map(|theme| ctx.style_of(theme).visuals.text_options);
+    for (main, other) in [(1.0, 2.0), (2.0, 1.0)] {
+        frame_at(&mut h, main);
+        let before = styles();
+        assert_eq!(before[0].subpixel_binning, main > 1.0);
+        for viewports in [vec![(egui::ViewportId::ROOT, info(main)), (second, info(other))], vec![(second, info(other))]] {
+            let mut raw = egui::RawInput { viewport_id: second, viewports: viewports.into_iter().collect(), ..Default::default() };
+            eframe::App::raw_input_hook(h.state_mut(), &ctx, &mut raw);
+            assert_eq!(styles(), before, "main window at {main}, second at {other}");
+        }
+    }
+}
+
 /// The share of thin ink runs across each pixel row (upright strokes cut across, at most 3 pixels
 /// wide) whose darkest pixel is nearly solid, for `text` laid out with `options` at 100 %.
 fn solid_stem_share(definitions: &egui::FontDefinitions, options: egui::epaint::text::TextOptions, text: &str) -> f32 {

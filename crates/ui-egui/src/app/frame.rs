@@ -8,9 +8,7 @@ impl PdfCraftApp {
     /// the runtime hands over what it gathered since the last frame (the commands fired) and takes this frame's root values,
     /// command states and host. eframe calls the hook once per frame, before the first pass, so
     /// a second pass of the same frame runs on what this call set and fires nothing twice.
-    pub(super) fn prepare_raw_input(&mut self, ctx: &egui::Context, _raw: &mut egui::RawInput) {
-        // How interface text is rasterized, in place before the first frame reaches egui's fonts.
-        crate::fonts::apply_text_rendering(ctx);
+    pub(super) fn prepare_raw_input(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         // The toolkit gives the undecorated window its caption back whenever it changes the window's flags (maximize,
         // restore, ...): take it off again before the frame is laid out.
         #[cfg(target_os = "windows")]
@@ -43,6 +41,13 @@ impl PdfCraftApp {
             let commands = crate::commands::catalog::command_input(self, ctx);
             FrameInput::new(self.root_env(ctx)).commands(commands).host(self.host.clone())
         });
+        // How interface text is rasterized, at the size it is drawn, set before egui's fonts start the frame.
+        // The main window decides for all of them; a frame that doesn't report it leaves the choice alone.
+        if let Some(main) = raw.viewports.get(&egui::ViewportId::ROOT) {
+            let system = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
+            let native = main.native_pixels_per_point.unwrap_or(1.0);
+            crate::fonts::apply_text_rendering(ctx, crate::ui_scale::drawn(self.ui_scale, system, native));
+        }
         self.last_frame_active = self.active_ids().map(|(_, id)| id);
     }
 
